@@ -818,6 +818,22 @@ fn redact(args: &[String]) -> Result<u8, Failure> {
         )
         .map_err(|e| (INVALID, named(path, out, e)))?;
     print_json(&v);
+    if !dry_run {
+        let check = &v["check"];
+        eprintln!(
+            "the copy is written; nothing proves that it holds no secret. Kept in it, and checked by nobody ({} places, listed in \
+             check.unchecked):",
+            check["unchecked_count"].as_u64().unwrap_or(0)
+        );
+        for kind in check["summary"].as_array().into_iter().flatten() {
+            eprintln!(
+                "  {:>5}  {}",
+                kind["count"].as_u64().unwrap_or(0),
+                kind["what"].as_str().unwrap_or_default()
+            );
+        }
+        eprintln!("read them, and the names in check.kept, before you share it");
+    }
     Ok(OK)
 }
 

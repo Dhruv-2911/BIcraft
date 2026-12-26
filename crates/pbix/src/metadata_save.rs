@@ -35,6 +35,126 @@ pub struct StoredModel<'s> {
     base: SemanticModel,
 }
 
+/// The folder a backup's log says it was made in when BIcraft writes it (docs/formats/datamodel-fresh.md).
+const OWN_FOLDER: &str = r"\\?\C:\bicraft\Data";
+/// How the folder that takes the place of another starts.
+pub const NO_FOLDER: &str = r"C:\redacted\x";
+
+/// The backup `abf` with the folders of the machine that made it, which its log says before the name of
+/// each file, replaced by others of the same length; whether there was one.
+fn without_folders(abf: &mut [u8]) -> Result<bool, Error> {
+    let (log, folders) = {
+        let read = bicraft_abf::Abf::parse(abf)?;
+        let log = read
+            .files()
+            .iter()
+            .find(|f| f.kind == bicraft_abf::FileKind::BackupLog);
+        let Some(log) = log.filter(|f| f.size == f.stored_size) else {
+            return Ok(false);
+        };
+        let range = log.offset..log.offset.saturating_add(log.size);
+        let Some(Ok((text, _))) = abf
+            .get(range.clone())
+            .map(|b| bicraft_opc::decode_text("BackupLog", b))
+        else {
+            return Ok(false);
+        };
+        let mut folders = Vec::new();
+        for (open, close) in [
+            ("<ServerRoot>", "</ServerRoot>"),
+            ("<PersistLocationPath>", "</PersistLocationPath>"),
+            ("<StorageLocationPath>", "</StorageLocationPath>"),
+        ] {
+            for piece in text.split(open).skip(1) {
+                let Some((path, _)) = piece.split_once(close) else {
+                    continue;
+                };
+                // (the database's own folder is in the one that says whose machine it is)
+                let folder = match path.rsplit_once('\\') {
+                    Some((folder, _)) if open != "<ServerRoot>" => folder,
+                    _ => path,
+                };
+                let known = folder.starts_with(OWN_FOLDER) || folder.starts_with(NO_FOLDER);
+                if folder.len() > 3 && !known && !folders.iter().any(|f| f == folder) {
+                    folders.push(folder.to_string());
+                }
+            }
+        }
+        (range, folders)
+    };
+    let Some(bytes) = abf.get_mut(log).filter(|_| !folders.is_empty()) else {
+        return Ok(false);
+    };
+    // the longest first: one may be in another
+    let mut folders = folders;
+    folders.sort_by_key(|f| std::cmp::Reverse(f.len()));
+    let wide = bytes.starts_with(&[0xff, 0xfe]) || bytes.get(1) == Some(&0);
+    for f in &folders {
+        let old: Vec<u8> = if wide {
+            f.encode_utf16().flat_map(u16::to_le_bytes).collect()
+        } else {
+            f.as_bytes().to_vec()
+        };
+        let units = if wide { old.len() / 2 } else { old.len() };
+        let filler = NO_FOLDER.bytes().chain(std::iter::repeat(b'x')).take(units);
+        let new: Vec<u8> = if wide {
+            filler.flat_map(|b| [b, 0]).collect()
+        } else {
+            filler.collect()
+        };
+        let mut at = 0usize;
+        while let Some(end) = at.checked_add(old.len()).filter(|e| *e <= bytes.len()) {
+            match bytes.get_mut(at..end) {
+                Some(here) if *here == *old => {
+                    here.copy_from_slice(&new);
+                    at = end;
+                }
+                _ => at = at.saturating_add(1),
+            }
+        }
+    }
+    Ok(true)
+}
+
+/// The `DataModel` part `part` with what its metadata database keeps of deleted and moved rows
+/// zeroed ([`bicraft_sqlite::wipe_free_space`]), and without the folders of the machine that made it
+/// ([`without_folders`]); `None`: it keeps nothing.
+pub fn without_deleted_rows(part: &[u8], limits: &DataModelLimits) -> Result<Option<Vec<u8>>, Error> {
+    let info = bicraft_xpress9::inspect_datamodel(part)?;
+    let mut abf = crate::decompress_data_model(part, limits)?;
+    let folders = without_folders(&mut abf)?;
+    let edits = {
+        let read = bicraft_abf::Abf::parse(&abf)?;
+        let old = read.metadata_sqlitedb().ok_or(Error::NoMetadata)?;
+        let (sqlitedb, wiped) = bicraft_sqlite::wipe_free_space(old)
+            .map_err(|e| Error::Abf(bicraft_abf::Error::Write(format!("metadata.sqlitedb: {e}"))))?;
+        if wiped == 0 {
+            return if folders {
+                crate::structural::seal(&info, abf).map(Some)
+            } else {
+                Ok(None)
+            };
+        }
+        Edits {
+            sqlitedb,
+            ..Edits::default()
+        }
+    };
+    // the blocks of what stays are copied when the part is read by ranges
+    let source = &part;
+    if !folders
+        && let Ok(m) = StoredModel::open(source, limits)
+        && let Ok(new) = m.rewritten(Edits {
+            sqlitedb: edits.sqlitedb.clone(),
+            ..Edits::default()
+        })
+    {
+        return Ok(new);
+    }
+    let new = crate::structural::backup(&abf, edits)?.over(abf)?;
+    crate::structural::seal(&info, new).map(Some)
+}
+
 /// What a write changes in a backup.
 #[derive(Default)]
 pub(crate) struct Edits {

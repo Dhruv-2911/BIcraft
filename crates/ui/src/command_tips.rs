@@ -20,7 +20,7 @@ const TIPS: &[(&str, &str, &str)] = &[
     ("file.set_cache_abf", "Read this project's data from a cache file you choose", "Lire les données de ce projet dans un fichier de cache choisi"),
     ("file.save", "Save the changes to the open file", "Enregistrer les modifications dans le fichier ouvert"),
     ("file.save_as", "Save under a new name or in another format", "Enregistrer sous un autre nom ou dans un autre format"),
-    ("file.redact", "Write a copy without secrets or server names, safe to share", "Écrire une copie sans secrets ni noms de serveurs, à partager sans risque"),
+    ("file.redact", "Write a copy without queries and connection details, and list what to read before you share it", "Écrire une copie sans requêtes ni détails de connexion, et indiquer ce qu'il faut lire avant de la partager"),
     ("file.convert", "Convert a file to another format without opening it", "Convertir un fichier dans un autre format sans l'ouvrir"),
     ("file.diff", "Compare two files and list what differs", "Comparer deux fichiers et lister les différences"),
     ("objects.import", "Copy objects from another file into this one", "Copier des objets d'un autre fichier dans celui-ci"),

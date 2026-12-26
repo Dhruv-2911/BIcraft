@@ -6,11 +6,19 @@
 //! Heuristics on content only; what a value's place says (a source function's argument, a
 //! `Password` field) is `redact_m.rs` and `redact.rs`.
 
-/// Most values taken from one text.
-const MAX_IN_ONE: usize = 256;
+/// Most values taken from one text. Placeholders are not counted, so the check of a copy finds what
+/// was past it.
+const MAX_IN_ONE: usize = 1 << 20;
+
+/// Notes a value, unless a redaction put it there.
+fn put(out: &mut Vec<(String, &'static str)>, v: &str, kind: &'static str) {
+    if out.len() < MAX_IN_ONE && !is_placeholder(v) {
+        out.push((v.to_string(), kind));
+    }
+}
 
 /// Letters and digits of a name, lower case (`Client_Secret`, `client-secret` → `clientsecret`).
-fn plain(name: &str) -> String {
+pub(crate) fn plain(name: &str) -> String {
     name.chars()
         .filter(|c| c.is_alphanumeric())
         .flat_map(char::to_lowercase)
@@ -34,6 +42,13 @@ const CREDENTIAL_NAMES: &[&str] = &[
     "passphrase",
     "pat",
     "cookie",
+    "pass",
+    "pw",
+    "passcode",
+    "pin",
+    "otp",
+    "jwt",
+    "sessionid",
 ];
 /// Ends of a name whose value is a credential (`dbPassword`, `mapboxAccessToken`).
 const CREDENTIAL_ENDS: &[&str] = &[
@@ -58,12 +73,97 @@ const CREDENTIAL_ENDS: &[&str] = &[
     "credentials",
     "sharedaccesssignature",
     "sastoken",
+    "accesskeyid",
+    // the word in other languages
+    "passwort",
+    "kennwort",
+    "motdepasse",
+    "contraseña",
+    "contrasena",
+    "wachtwoord",
+    "lösenord",
+    "losenord",
+    "adgangskode",
+    "passord",
+    "salasana",
+    "jelszó",
+    "jelszo",
+    "şifre",
+    "пароль",
+    "كلمةالمرور",
+    "كلمةالسر",
+    "סיסמה",
+    "סיסמא",
+    "密码",
+    "密碼",
+    "パスワード",
+    "비밀번호",
 ];
+/// Words that name a credential alone, and end other words.
+const CREDENTIAL_WORDS: &[&str] = &["mdp", "senha", "hasło", "haslo", "heslo", "parola", "sifre"];
+/// What a name says after the credential it names (`PasswordProd`, `ApiKey2`, `SecretValue`).
+const QUALIFIERS: &[&str] = &[
+    "value",
+    "string",
+    "json",
+    "base64",
+    "b64",
+    "encoded",
+    "prod",
+    "production",
+    "preprod",
+    "staging",
+    "dev",
+    "test",
+    "uat",
+    "qa",
+    "old",
+    "new",
+    "backup",
+    "primary",
+    "secondary",
+];
+/// Longest name read word by word.
+const MAX_QUALIFIED: usize = 200;
+
+/// `name` without the numbers and [`QUALIFIERS`] it ends with; `None`: it has none.
+fn unqualified(name: &str) -> Option<&str> {
+    let mut rest = name;
+    loop {
+        let t = rest.trim_end_matches(|c: char| !c.is_alphabetic());
+        // the last word: after a mark, or from a capital that follows a small letter
+        let mut start = 0;
+        let mut before: Option<char> = None;
+        for (i, c) in t.char_indices() {
+            if before.is_some_and(|b| !b.is_alphabetic() || b.is_lowercase() && c.is_uppercase()) {
+                start = i;
+            }
+            before = Some(c);
+        }
+        let word = t.get(start..).unwrap_or_default().to_lowercase();
+        // (`B64`, `Base64` end with their number)
+        let numbered = rest.get(start..).unwrap_or_default().to_lowercase();
+        let known = |w: &str| QUALIFIERS.contains(&w);
+        if start > 0 && (known(&word) || known(&numbered)) {
+            rest = t.get(..start).unwrap_or_default();
+            continue;
+        }
+        return (t.len() < name.len()).then_some(t);
+    }
+}
 
 /// Whether `name` always names a credential, wherever it is met.
 pub(crate) fn is_strong_name(name: &str) -> bool {
-    let n = plain(name);
-    CREDENTIAL_ENDS.iter().any(|e| n.ends_with(e))
+    // (what a redaction put there names nothing)
+    let digits = name.trim_end_matches(|c: char| c.is_ascii_digit());
+    if digits.len() < name.len() && digits.ends_with("credential_") {
+        return false;
+    }
+    let strong = |name: &str| {
+        let n = plain(name);
+        CREDENTIAL_ENDS.iter().any(|e| n.ends_with(e)) || CREDENTIAL_WORDS.contains(&n.as_str())
+    };
+    strong(name) || name.len() <= MAX_QUALIFIED && unqualified(name).is_some_and(strong)
 }
 
 /// Whether `name` names a credential in a query's record or step, where `Key` and `User` do too.
@@ -117,6 +217,91 @@ pub(crate) fn is_plain_word(v: &str) -> bool {
         )
 }
 
+/// Words the files themselves are written with: a source called so is replaced at its places only.
+pub(crate) fn is_format_word(v: &str) -> bool {
+    [
+        "annotation",
+        "annotations",
+        "application",
+        "column",
+        "columns",
+        "config",
+        "connection",
+        "connections",
+        "content",
+        "culture",
+        "data",
+        "database",
+        "datamodel",
+        "dataset",
+        "definition",
+        "description",
+        "diagram",
+        "double",
+        "expression",
+        "expressions",
+        "filter",
+        "filters",
+        "format",
+        "import",
+        "item",
+        "items",
+        "kind",
+        "layout",
+        "level",
+        "measure",
+        "measures",
+        "metadata",
+        "mode",
+        "model",
+        "name",
+        "page",
+        "pages",
+        "partition",
+        "partitions",
+        "path",
+        "position",
+        "properties",
+        "property",
+        "query",
+        "queries",
+        "reference",
+        "relationship",
+        "relationships",
+        "report",
+        "resource",
+        "resources",
+        "role",
+        "roles",
+        "schema",
+        "section",
+        "sections",
+        "semanticmodel",
+        "server",
+        "settings",
+        "shared",
+        "source",
+        "state",
+        "static",
+        "table",
+        "tables",
+        "type",
+        "types",
+        "url",
+        "value",
+        "values",
+        "version",
+        "visual",
+        "visuals",
+        "xml",
+        "json",
+        "http",
+        "https",
+    ]
+    .iter()
+    .any(|w| v.eq_ignore_ascii_case(w))
+}
+
 /// Whether a value was put there by a redaction.
 pub(crate) fn is_placeholder(v: &str) -> bool {
     v.contains("redacted.invalid")
@@ -137,34 +322,22 @@ pub(crate) fn is_placeholder(v: &str) -> bool {
         })
 }
 
+/// Whether `s` starts with an address's scheme, whatever it is (`https://`, `mongodb+srv://`, `jdbc:`).
 pub(crate) fn is_url(s: &str) -> bool {
-    let l = s
-        .trim_start()
-        .get(..64)
-        .unwrap_or(s.trim_start())
-        .to_ascii_lowercase();
-    [
-        "http://",
-        "https://",
-        "ftp://",
-        "sftp://",
-        "abfss://",
-        "abfs://",
-        "wasbs://",
-        "wasb://",
-        "adl://",
-        "jdbc:",
-        "file://",
-        "powerbi://",
-        "asazure://",
-        "s3://",
-        "gs://",
-    ]
-    .iter()
-    .any(|p| l.starts_with(p))
+    let l = first(s.trim_start(), 64).to_ascii_lowercase();
+    let scheme = l.split_once("://").is_some_and(|(scheme, _)| {
+        (2..=32).contains(&scheme.len())
+            && scheme.starts_with(|c: char| c.is_ascii_alphabetic())
+            && scheme.chars().all(in_scheme)
+    });
+    (scheme || l.starts_with("jdbc:"))
         && !l.starts_with("https://developer.microsoft.com/json-schemas/")
         && !l.starts_with("http://www.w3.org/")
         && !l.starts_with("http://schemas.")
+}
+
+fn in_scheme(c: char) -> bool {
+    c.is_ascii_alphanumeric() || matches!(c, '+' | '.' | '-')
 }
 
 pub(crate) fn is_path(s: &str) -> bool {
@@ -202,40 +375,52 @@ pub(crate) fn is_connection_string(s: &str) -> bool {
 }
 
 /// The URLs written inside a longer text (a text box's sentence, a tooltip): from a scheme to
-/// the next space, quote or bracket.
+/// the next space, quote or bracket that the URL did not open.
 fn embedded_urls(s: &str, out: &mut Vec<(String, &'static str)>) {
-    if !s.contains("://") {
-        return;
-    }
-    for scheme in [
-        "http://",
-        "https://",
-        "ftp://",
-        "sftp://",
-        "file://",
-        "powerbi://",
-        "asazure://",
-        "abfss://",
-        "wasbs://",
-        "s3://",
-    ] {
-        let mut from = 0;
-        while let Some(at) = s.get(from..).and_then(|rest| rest.find(scheme)) {
-            let start = from + at;
-            let tail = s.get(start..).unwrap_or_default();
-            let end = tail
-                .find(|c: char| {
-                    c.is_whitespace() || matches!(c, '"' | '\'' | '<' | '>' | ')' | ']' | '}' | ',')
-                })
-                .unwrap_or(tail.len());
-            let url = tail
-                .get(..end)
-                .unwrap_or_default()
-                .trim_end_matches(['.', ';', ':', '\\']);
-            if url.len() > scheme.len() && is_url(url) && out.len() < MAX_IN_ONE {
-                out.push((url.to_string(), "url"));
+    let mut from = 0;
+    while let Some(at) = s.get(from..).and_then(|rest| rest.find("://")).map(|i| i + from) {
+        let done = from;
+        from = at + 3;
+        let head = last(s.get(done..at).unwrap_or_default(), 32);
+        let name = head
+            .rsplit(|c: char| !in_scheme(c))
+            .next()
+            .unwrap_or_default()
+            .trim_start_matches(|c: char| !c.is_ascii_alphabetic());
+        let mut start = at - name.len();
+        let jdbc = s.get(done..start).unwrap_or_default();
+        if jdbc.to_ascii_lowercase().ends_with("jdbc:") {
+            start -= 5;
+        }
+        let tail = s.get(from..).unwrap_or_default();
+        // (a password may hold a comma: `user:a,b@host`)
+        let host = first(tail, MAX_NAME)
+            .split(['/', '?', '#', '"', '\'', ' ', '\n'])
+            .next();
+        let mut user = host.and_then(|h| h.rfind('@')).unwrap_or(0);
+        let mut open: Vec<char> = Vec::new();
+        let end = tail.char_indices().find(|(i, c)| {
+            if *i >= user {
+                user = 0;
             }
-            from = start + scheme.len();
+            match c {
+                '(' | '[' | '{' if open.len() < 16 => {
+                    open.push(*c);
+                    false
+                }
+                ')' | ']' | '}' => open.pop().is_none(),
+                ',' => user == 0,
+                _ => c.is_whitespace() || matches!(c, '"' | '\'' | '<' | '>'),
+            }
+        });
+        let end = from + end.map_or(tail.len(), |(i, _)| i);
+        let url = s
+            .get(start..end)
+            .unwrap_or_default()
+            .trim_end_matches(['.', ';', ':', '\\']);
+        if start + url.len() > from && is_url(url) {
+            put(out, url, "url");
+            from = end;
         }
     }
 }
@@ -247,7 +432,7 @@ fn embedded_urls(s: &str, out: &mut Vec<(String, &'static str)>) {
 fn embedded_paths(s: &str, with_unix: bool, out: &mut Vec<(String, &'static str)>) {
     let b = s.as_bytes();
     let mut i = 0usize;
-    while i < b.len() && out.len() < MAX_IN_ONE {
+    while i < b.len() {
         let before = i.checked_sub(1).and_then(|j| b.get(j)).copied();
         let boundary =
             before.is_none_or(|c| !c.is_ascii_alphanumeric() && c != b'\\' && c != b'/' && c != b':');
@@ -294,7 +479,7 @@ fn embedded_paths(s: &str, with_unix: bool, out: &mut Vec<(String, &'static str)
             .unwrap_or_default()
             .trim_end_matches(['.', ',', ';', ':', ')', '\'']);
         if path.len() > 3 && is_path(path) {
-            out.push((path.to_string(), "path"));
+            put(out, path, "path");
         }
         i += end.max(1);
     }
@@ -336,11 +521,10 @@ fn accounts(s: &str, out: &mut Vec<(String, &'static str)>) {
             || tld.len() < 2
             || !tld.chars().all(char::is_alphabetic)
             || file
-            || out.len() >= MAX_IN_ONE
         {
             continue;
         }
-        out.push((format!("{local}@{domain}"), "account"));
+        put(out, &format!("{local}@{domain}"), "account");
     }
 }
 
@@ -362,55 +546,93 @@ fn last(s: &str, n: usize) -> &str {
     s.get(start..).unwrap_or_default()
 }
 
-/// Longest credential looked for after a name, and longest name before it.
-const MAX_VALUE: usize = 4096;
+/// Longest credential looked for after a name when no quote ends it, and longest name before it.
+const MAX_VALUE: usize = 16_384;
 const MAX_NAME: usize = 80;
+
+/// Whether a value stands for another (`{0}`, `<password>`, `$(pwd)`, `@pwd`, `%PWD%`).
+fn is_template(v: &str) -> bool {
+    let word = |s: &str| {
+        s.chars()
+            .all(|c| c.is_alphabetic() || matches!(c, '_' | '.' | '-' | ' '))
+    };
+    let number = |s: &str| s.bytes().all(|b| b.is_ascii_digit());
+    let Some(c) = v.chars().next() else { return true };
+    let rest = v.get(c.len_utf8()..).unwrap_or_default();
+    match c {
+        '=' | '[' => true,
+        '<' => rest.contains('>'),
+        '{' => rest.strip_suffix('}').is_none_or(|r| word(r) || number(r)),
+        '#' => rest.starts_with(['{', '[']),
+        '%' => rest.ends_with('%'),
+        '@' | '$' => rest.starts_with(['{', '(']) || word(rest),
+        _ => false,
+    }
+}
+
+/// The value that starts `s` and that no quote ends.
+fn bare(s: &str) -> &str {
+    let s = first(s, MAX_VALUE);
+    // `Pwd={a;b}`
+    if s.starts_with('{')
+        && let Some(end) = s.find(['}', '\n'])
+        && let Some(v) = s.get(..=end).filter(|v| v.ends_with('}'))
+    {
+        return v;
+    }
+    let end = s
+        .find(|c: char| {
+            c.is_whitespace() || matches!(c, ';' | '&' | '"' | '\'' | ',' | '<' | '>' | ')' | ']' | '}')
+        })
+        .unwrap_or(s.len());
+    s.get(..end).unwrap_or_default()
+}
+
+/// The attribute that ends `head` when it gives a name (`key="Password"`): what it names.
+fn named_before(head: &str) -> Option<&str> {
+    let head = head.trim_end();
+    let quote = head.chars().next_back().filter(|c| matches!(c, '"' | '\''))?;
+    let inner = head.strip_suffix(quote)?;
+    let at = inner.rfind(quote)?;
+    let named = inner
+        .get(..at)?
+        .trim_end()
+        .strip_suffix('=')?
+        .trim_end()
+        .to_ascii_lowercase();
+    (named.ends_with("key") || named.ends_with("name")).then(|| inner.get(at + 1..))?
+}
 
 /// The credentials written as `name=value` or `name: value`. `code`: in a query or formula only
 /// a quoted value counts, since a bare one is a name.
 fn pairs(s: &str, code: bool, out: &mut Vec<(String, &'static str)>) {
+    let mut done = 0;
     for (at, sep) in s.char_indices().filter(|(_, c)| matches!(c, '=' | ':')) {
-        if out.len() >= MAX_IN_ONE {
-            return;
-        }
-        let after = first(s.get(at + 1..).unwrap_or_default(), MAX_VALUE);
-        let value = after.trim_start_matches(' ');
-        let quote = value.chars().next().filter(|c| matches!(c, '"' | '\''));
-        if quote.is_none() && (code || (sep == '=' && value.len() != after.len())) {
+        if at < done {
             continue;
         }
-        let value = match quote {
-            Some(q) => {
-                let inner = value.get(1..).unwrap_or_default();
-                let Some(end) = inner.find(q) else { continue };
-                let v = inner.get(..end).unwrap_or_default();
-                // `"…;pwd=" & Password & "…"`: the quote closed the text before
-                if v.trim() != v {
-                    continue;
-                }
-                v
-            }
-            None => {
-                let end = value
-                    .find(|c: char| {
-                        c.is_whitespace()
-                            || matches!(c, ';' | '&' | '"' | '\'' | ',' | '<' | '>' | ')' | ']' | '}')
-                    })
-                    .unwrap_or(value.len());
-                value.get(..end).unwrap_or_default()
-            }
-        };
-        if value.starts_with(['{', '[', '<', '*', '@', '$', '=']) || is_plain_word(value) || value.len() < 3 {
+        let after = s.get(at + 1..).unwrap_or_default();
+        let value = after.trim_start_matches(' ');
+        let spaced = value.len() != after.len();
+        // `"`, or `\"` in JSON kept in a text
+        let slashes = value.len() - value.trim_start_matches('\\').len();
+        let quote = value
+            .get(slashes..)
+            .and_then(|v| v.chars().next())
+            .filter(|c| slashes <= 8 && matches!(c, '"' | '\''));
+        if quote.is_none() && code {
             continue;
         }
         let head = last(s.get(..at).unwrap_or_default(), MAX_NAME);
-        let head = if quote.is_some() {
+        let head = if quote.is_some() || sep == '=' && spaced {
             head.trim_end_matches(' ')
         } else {
             head
         };
         // `"password": "…"` in JSON text
-        let head = head.strip_suffix(['"', '\'']).unwrap_or(head);
+        let head = head
+            .strip_suffix(['"', '\''])
+            .map_or(head, |h| h.trim_end_matches('\\'));
         let start = head
             .rfind(|c: char| !(c.is_alphanumeric() || matches!(c, '_' | '-' | ' ')))
             .map_or(0, |i| {
@@ -424,29 +646,96 @@ fn pairs(s: &str, code: bool, out: &mut Vec<(String, &'static str)>) {
         let mut words = name.split_whitespace().rev();
         let word = words.next().unwrap_or_default();
         let two = format!("{}{word}", words.next().unwrap_or_default());
-        let strong = is_strong_name(word) || is_strong_name(&two) || plain(word) == "sig";
-        if strong {
-            // prose (`password: required by the gateway`) is no credential: a bare value after a
-            // colon needs a digit
-            if sep == ':' && quote.is_none() && !value.bytes().any(|b| b.is_ascii_digit()) {
+        let strong = is_strong_name(word)
+            || is_strong_name(&two)
+            || plain(word) == "sig"
+            // `<add key="Password" value="…"/>`
+            || quote.is_some()
+                && word.eq_ignore_ascii_case("value")
+                && named_before(head.get(..start).unwrap_or_default()).is_some_and(is_strong_name);
+        let kind = match (plain(word).as_str(), plain(&two).as_str()) {
+            _ if strong => "credential",
+            _ if sep != '=' || code || quote.is_none() && spaced => continue,
+            ("server" | "host" | "addr" | "address", _) | (_, "datasource") => "server",
+            ("database", _) | (_, "initialcatalog") => "database",
+            ("uid" | "user" | "username" | "userid", _) | (_, "userid") => "credential",
+            _ => continue,
+        };
+        let mut value = match quote {
+            Some(_) => {
+                let (q, inner) = value.split_at_checked(slashes + 1).unwrap_or_default();
+                let Some(end) = inner.find(q) else { continue };
+                let v = inner.get(..end).unwrap_or_default();
+                // `"…;pwd=" & Password & "…"`: the quote closed the text before
+                if v.trim() != v {
+                    continue;
+                }
+                v
+            }
+            None => bare(value),
+        };
+        // `Authorization: Bearer …`
+        let scheme = ["bearer", "basic", "token", "digest"];
+        if quote.is_none() && scheme.iter().any(|w| value.eq_ignore_ascii_case(w)) {
+            let from = after.len() - after.trim_start_matches(' ').len() + value.len();
+            let next = bare(after.get(from..).unwrap_or_default().trim_start_matches(' '));
+            if next.len() < 6 || next.len() < 16 && !next.bytes().any(|b| b.is_ascii_digit()) {
                 continue;
             }
-            out.push((value.to_string(), "credential"));
+            value = next;
+        }
+        if is_template(value) || is_plain_word(value) || value.len() < 3 {
             continue;
         }
-        // the parts of a connection string: one of a list closed by `;`
-        let in_list = after.contains(';') || head.get(..start).unwrap_or_default().ends_with(';');
-        if sep == '=' && in_list && !code {
-            let kind = match (plain(word).as_str(), plain(&two).as_str()) {
-                ("server" | "host" | "addr" | "address", _) | (_, "datasource") => "server",
-                ("database", _) | (_, "initialcatalog") => "database",
-                ("uid" | "user" | "username" | "userid", _) | (_, "userid") => "credential",
-                _ => continue,
-            };
-            if is_url(value) || is_path(value) {
+        if strong {
+            // prose (`password: required by the gateway`) is no credential: a bare value after a
+            // colon or a space needs a digit
+            let prose = quote.is_none() && (sep == ':' || spaced);
+            if prose && !value.bytes().any(|b| b.is_ascii_digit()) {
                 continue;
             }
-            out.push((value.to_string(), kind));
+            put(out, value, kind);
+            // (what is in the value goes with it)
+            if quote.is_none() && !value.starts_with('{') {
+                done = at + value.len();
+            }
+            continue;
+        }
+        // the parts of a connection string: one of a list closed by `;`, a user of a form's fields too
+        let near = first(after, MAX_LIST);
+        let before = head.get(..start).unwrap_or_default();
+        let in_list = near.contains(';')
+            || before.ends_with(';')
+            || kind == "credential" && (near.contains('&') || before.ends_with('&'));
+        if in_list && !(is_url(value) || is_path(value)) {
+            put(out, value, kind);
+        }
+    }
+}
+
+/// How far after a value the mark of a list is looked for.
+const MAX_LIST: usize = 4096;
+
+/// The credentials written as an XML element (`<Password>…</Password>`).
+fn elements(s: &str, out: &mut Vec<(String, &'static str)>) {
+    let mut done = 0;
+    for (at, _) in s.match_indices("</") {
+        let head = s.get(done..at).unwrap_or_default();
+        done = at;
+        let name = first(s.get(at + 2..).unwrap_or_default(), MAX_NAME);
+        let name = name.split('>').next().unwrap_or_default();
+        let name = name.rsplit(':').next().unwrap_or_default();
+        if !is_strong_name(name) {
+            continue;
+        }
+        let data = head.trim_end().strip_suffix("]]>");
+        let value = match data {
+            Some(d) => d.rsplit("<![CDATA[").next(),
+            None => head.rsplit('>').next().filter(|v| v.len() < head.len()),
+        };
+        let value = value.unwrap_or_default().trim();
+        if value.len() >= 3 && !is_plain_word(value) && !is_template(value) {
+            put(out, value, "credential");
         }
     }
 }
@@ -465,13 +754,13 @@ fn keys(s: &str, out: &mut Vec<(String, &'static str)>) {
             .find("-----END ")
             .and_then(|e| Some(e + 9 + tail.get(e + 9..)?.find("-----")? + 5));
         let Some(end) = end else { break };
-        if head.contains("PRIVATE KEY") && out.len() < MAX_IN_ONE {
-            out.push((tail.get(..end).unwrap_or_default().to_string(), "credential"));
+        if head.contains("PRIVATE KEY") {
+            put(out, tail.get(..end).unwrap_or_default(), "credential");
         }
         from = at + end;
     }
     for w in s.split(|c: char| !(c.is_ascii_alphanumeric() || matches!(c, '_' | '-' | '.'))) {
-        if w.len() < 20 || out.len() >= MAX_IN_ONE {
+        if w.len() < 20 {
             continue;
         }
         let w = w.trim_matches(['.', '-']);
@@ -509,7 +798,7 @@ fn keys(s: &str, out: &mut Vec<(String, &'static str)>) {
             .or_else(|| w.strip_prefix("sk."))
             .is_some_and(jwt);
         if jwt(w) || prefixed || aws || google || databricks || map {
-            out.push((w.to_string(), "credential"));
+            put(out, w, "credential");
         }
     }
 }
@@ -589,10 +878,12 @@ pub(crate) fn secrets_in(s: &str, text: Text) -> Vec<(String, &'static str)> {
     if s.contains(['=', ':']) {
         pairs(s, text == Text::Code, &mut out);
     }
+    if s.contains("</") {
+        elements(s, &mut out);
+    }
     if s.len() >= 20 {
         keys(s, &mut out);
     }
-    out.retain(|(v, _)| !is_placeholder(v));
     out
 }
 
@@ -625,6 +916,44 @@ mod tests {
             (r#"{"apiKey": "k-1"}"#, Text::Plain, ("k-1", "credential")),
             ("api key: a9b8c7", Text::Plain, ("a9b8c7", "credential")),
             ("see Server=srv9;Uid=sam;x", Text::Plain, ("srv9", "server")),
+            (
+                "see Server=s;Pwd={a;b 1};x",
+                Text::Plain,
+                ("{a;b 1}", "credential"),
+            ),
+            ("password=$x9$", Text::Plain, ("$x9$", "credential")),
+            ("password = abc123 now", Text::Plain, ("abc123", "credential")),
+            (
+                "grant=x&username=sam&password=p4ss",
+                Text::Plain,
+                ("sam", "credential"),
+            ),
+            (
+                "Authorization: Bearer abc123",
+                Text::Plain,
+                ("abc123", "credential"),
+            ),
+            (r#"{\"password\": \"abc\"}"#, Text::Plain, ("abc", "credential")),
+            (
+                r#"<add key="Password" value="abc"/>"#,
+                Text::Plain,
+                ("abc", "credential"),
+            ),
+            (
+                "<a:Password x=\"1\">abc</a:Password>",
+                Text::Xml,
+                ("abc", "credential"),
+            ),
+            (
+                "at mongodb+srv://me:pw@host/db, daily",
+                Text::Plain,
+                ("mongodb+srv://me:pw@host/db", "url"),
+            ),
+            (
+                "(see HTTPS://Host/a(b)c)",
+                Text::Plain,
+                ("HTTPS://Host/a(b)c", "url"),
+            ),
         ] {
             let got = found(s, t);
             assert!(got.contains(&(expect.0.to_string(), expect.1)), "{s}: {got:?}");
@@ -633,6 +962,13 @@ mod tests {
             ("[Token = Token, Password = Pwd]", Text::Code),
             (r#""dsn=x;pwd=" & Password & ";""#, Text::Code),
             ("password: required by the gateway", Text::Plain),
+            ("password = required", Text::Plain),
+            (
+                "as pwd={0};pwd=<password>;pwd=$(pwd);pwd=@pwd;pwd=%PWD%",
+                Text::Plain,
+            ),
+            ("<Password>{0}</Password><City>Oslo</City>", Text::Plain),
+            ("Authorization: Bearer token", Text::Plain),
             ("logo@2x.png and lodash@4.17", Text::Plain),
             ("Sales[Key] = 5 && Sales[Token] = 1", Text::Code),
             ("credential_1 server_1.redacted.invalid", Text::Plain),
@@ -646,5 +982,42 @@ mod tests {
                 .any(|(v, _)| v.contains("MIIB") && v.ends_with("-----")),
             "{got:?}"
         );
+    }
+
+    #[test]
+    fn names_of_credentials_are_known() {
+        for name in [
+            "PasswordProd",
+            "api_key_2",
+            "SecretValue",
+            "Mot de passe",
+            "Contrasen\u{303}a",
+            "MDP",
+            "пароль1",
+        ] {
+            assert!(is_strong_name(name), "{name}");
+        }
+        for name in [
+            "Password resets",
+            "Tokenizer",
+            "Test",
+            "credential_12",
+            "Resenha",
+            "Keyboard",
+            "2027",
+        ] {
+            assert!(!is_strong_name(name), "{name}");
+        }
+    }
+
+    /// Every address of a long text is found, the placeholders of others not counted.
+    #[test]
+    fn a_long_list_is_read_to_its_end() {
+        let list: String = (0..3000)
+            .map(|i| format!("account_{i}@redacted.invalid b{i}@c.example "))
+            .collect();
+        let got = found(&list, Text::Plain);
+        assert_eq!(got.len(), 3000);
+        assert!(got.contains(&("b2999@c.example".into(), "account")));
     }
 }

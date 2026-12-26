@@ -188,6 +188,30 @@ impl Kept {
         Some((rows, rows.by_partition(t)?))
     }
 
+    /// Whether they are newer than the project's `cache.abf`.
+    pub(crate) fn is_newest(&self) -> bool {
+        self.newest
+    }
+
+    /// Whether the rows of `t` are here.
+    pub(crate) fn has(&self, t: &Table) -> bool {
+        self.find(t).is_some()
+    }
+
+    /// The import tables of `model` that the last refresh read, whose rows are no longer those of their
+    /// definition: a backup's are older still.
+    pub(crate) fn outdated(&self, model: &SemanticModel) -> Vec<String> {
+        let entries = entries(&self.own.snapshot.notes);
+        let read = |t: &Table| {
+            let tag = |e: &Value| e.get("tag").and_then(Value::as_str) == t.lineage_tag.as_deref();
+            self.own.snapshot.table(&t.name).is_some() || t.lineage_tag.is_some() && entries.values().any(tag)
+        };
+        let of = model.tables.iter().filter(|t| imported(model, t));
+        of.filter(|t| !self.has(t) && read(t))
+            .map(|t| t.name.clone())
+            .collect()
+    }
+
     /// `model` with the partitions the rows were read by, for the tables of an applied refresh policy: a
     /// project's refresh leaves its definition files as they are.
     pub(crate) fn shaped(&self, model: &SemanticModel) -> SemanticModel {

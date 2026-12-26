@@ -1,0 +1,3023 @@
+[
+  {
+    "id": "fresh-query-000-10",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Text.FromBinary(#binary({0x6D, 0x61, 0x62, 0x61, 0x7A, 0x6F, 0xC3, 0xA9, 0x73, 0x75, 0x63, 0x6F, 0x63, 0x6F, 0xC3, 0xB1}))",
+    "forms": [
+      "0x6D, 0x61, 0x62, 0x61, 0x7A, 0x6F, 0xC3, 0xA9, 0x73, 0x75, 0x63, 0x6F, 0x63, 0x6F, 0xC3, 0xB1"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "fresh-query-001-05",
+    "kind": "query",
+    "at": "Quux",
+    "text": "let x = 1, /* was G3KXJDNLFPFM37UJ */ y = 2 in x + y",
+    "forms": [
+      "G3KXJDNLFPFM37UJ"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "fresh-query-002-26",
+    "kind": "query",
+    "at": "Quux",
+    "text": "1 meta [#\"hizubocutise\" = true]",
+    "forms": [
+      "hizubocutise"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "fresh-query-003-11",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Text.Combine({\"78e1c57cd160\", \"4a8cfd3bd660\"}, \"\")",
+    "forms": [
+      "\"78e1c57cd160\"",
+      "\"4a8cfd3bd660\""
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "fresh-query-004-09",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Binary.FromText(\"63657369c3a9646970657a6fc3b1\", BinaryEncoding.Hex)",
+    "forms": [
+      "63657369c3a9646970657a6fc3b1"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "fresh-query-005-04",
+    "kind": "query",
+    "at": "Quux",
+    "text": "/* lemajiépifiñ\n   the second line */ 1",
+    "forms": [
+      "lemajiépifiñ"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "fresh-query-006-07",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Text.Combine(List.Transform({118, 101, 103, 97, 116, 97, 45, 52, 56, 53, 45, 99, 101, 100, 117, 109, 117}, Character.FromNumber))",
+    "forms": [
+      "118, 101, 103, 97, 116, 97, 45, 52, 56, 53, 45, 99, 101, 100, 117, 109, 117"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "fresh-query-007-33",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Web.Contents(\"https://a.example\", [RelativePath = \"v1/\" & \"levido7326\"])",
+    "forms": [
+      "levido7326"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "fresh-query-008-01",
+    "kind": "query",
+    "at": "Quux",
+    "text": "let #\"XBKBST3XKZBSZN35\" = 1 in #\"XBKBST3XKZBSZN35\"",
+    "forms": [
+      "XBKBST3XKZBSZN35"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "fresh-query-009-24",
+    "kind": "query",
+    "at": "Quux",
+    "text": "try Visits otherwise \"1ccd4a270e0ccb2ec71b6e98\"",
+    "forms": [
+      "1ccd4a270e0ccb2ec71b6e98"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "fresh-query-010-06",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Text.Reverse(\"8a38279b01b1097c9c9c5ad8\")",
+    "forms": [
+      "8a38279b01b1097c9c9c5ad8"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "fresh-query-011-31",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Value.NativeQuery(Sql.Database(\"s\", \"d\"), \"EXEC sp_addlogin 'app', '8b3316e6bf2bb32d3f123d3a'\")",
+    "forms": [
+      "8b3316e6bf2bb32d3f123d3a"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "fresh-query-012-12",
+    "kind": "query",
+    "at": "Quux",
+    "text": "\"#(005A)#(0045)#(0046)#(0055)#(004E)#(0041)#(005F)#(006C)#(0065)#(006D)#(0069)\"",
+    "forms": [
+      "ZEFUNA_lemi",
+      "#(005A)#(0045)#(0046)#(0055)#(004E)#(0041)#(005F)#(006C)#(0065)#(006D)#(0069)"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "fresh-query-013-23",
+    "kind": "query",
+    "at": "Quux",
+    "text": "error Error.Record(\"Oops\", \"huve luli dize\")",
+    "forms": [
+      "huve luli dize"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "fresh-query-014-35",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Text.Replace(\"a§b\", \"§\", \"ZW4K7FGSHE3M9V6M\")",
+    "forms": [
+      "ZW4K7FGSHE3M9V6M"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "fresh-query-015-17",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Duration.TotalSeconds(#duration(9, 21, 26, 77))",
+    "forms": [
+      "9, 21, 26, 77"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "fresh-query-016-28",
+    "kind": "query",
+    "at": "Quux",
+    "text": "23673711 meta [IsParameterQuery = true, Type = \"Number\"]",
+    "forms": [
+      "23673711"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "fresh-query-017-03",
+    "kind": "query",
+    "at": "Quux",
+    "text": "1 + 1 // 2a80d52dac2735a46091d80d",
+    "forms": [
+      "2a80d52dac2735a46091d80d"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "fresh-query-018-43",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Splitter.SplitTextByDelimiter(\"nusa6769\", QuoteStyle.Csv)",
+    "forms": [
+      "nusa6769"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "fresh-query-019-00",
+    "kind": "query",
+    "at": "Quux",
+    "text": "let a = \"surujumu\" in Text.Length(a)",
+    "forms": [
+      "surujumu"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "fresh-query-020-29",
+    "kind": "query",
+    "at": "Quux",
+    "text": "(optional #\"deluvi zeva bomi\" as text) => 1",
+    "forms": [
+      "deluvi zeva bomi"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "fresh-query-021-21",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Table.SelectRows(Visits, each [Town] = \"P7DZMC6QZFRAKVLN\")",
+    "forms": [
+      "P7DZMC6QZFRAKVLN"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "fresh-query-022-02",
+    "kind": "query",
+    "at": "Quux",
+    "text": "[#\"kozehu1864\" = 1, b = 2]",
+    "forms": [
+      "kozehu1864"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "fresh-query-023-25",
+    "kind": "query",
+    "at": "Quux",
+    "text": "1 meta [Documentation.Description = \"83a07a73c70ad5d21fa0efb2\"]",
+    "forms": [
+      "83a07a73c70ad5d21fa0efb2"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "fresh-query-024-37",
+    "kind": "query",
+    "at": "Quux",
+    "text": "let f = (k) => k in f(\"ZOGU_domaze\")",
+    "forms": [
+      "ZOGU_domaze"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "fresh-query-025-39",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Text.Split(\"vimu nubo gore,x\", \",\"){0}",
+    "forms": [
+      "vimu nubo gore"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "fresh-query-026-08",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Text.FromBinary(Binary.FromText(\"Z2F2b8OpbWVjdcOx\", BinaryEncoding.Base64))",
+    "forms": [
+      "Z2F2b8OpbWVjdcOx"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "fresh-query-027-22",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Table.SelectRows(Visits, each [#\"6U3QSPPQMPL8XVEJ\"] = 1)",
+    "forms": [
+      "6U3QSPPQMPL8XVEJ"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "fresh-query-028-41",
+    "kind": "query",
+    "at": "Quux",
+    "text": "let a = \"zugajokevi\" in",
+    "forms": [
+      "zugajokevi"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "fresh-query-029-30",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Expression.Evaluate(\"\"\"TECACA_nohosi\"\"\")",
+    "forms": [
+      "TECACA_nohosi"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "fresh-query-030-19",
+    "kind": "query",
+    "at": "Quux",
+    "text": "#table({\"a\"}, {{\"4c51efeab961adbd6ad1a225\"}})",
+    "forms": [
+      "4c51efeab961adbd6ad1a225"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "fresh-query-031-40",
+    "kind": "query",
+    "at": "Quux",
+    "text": "let a = 1 in a // vede moki tegu\n// and more",
+    "forms": [
+      "vede moki tegu"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "fresh-query-032-34",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Json.Document(\"{\"\"x\"\": \"\"JR6PHFE88GVMFJ57\"\"}\")",
+    "forms": [
+      "JR6PHFE88GVMFJ57"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "fresh-query-033-16",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Date.ToText(#date(1952, 9, 27), \"yyyyMMdd\")",
+    "forms": [
+      "1952, 9, 27"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "fresh-query-034-27",
+    "kind": "query",
+    "at": "Quux",
+    "text": "\"a\" meta [IsParameterQuery = true, Type = \"Text\", List = {\"a\", \"1dd3cc4c24bdce13e4400a91\"}]",
+    "forms": [
+      "1dd3cc4c24bdce13e4400a91"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "fresh-query-035-42",
+    "kind": "query",
+    "at": "Quux",
+    "text": "bepopo3683 is not a query",
+    "forms": [
+      "bepopo3683"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "fresh-query-036-36",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Record.Field([a = 1], \"vofu!43?voku\")",
+    "forms": [
+      "vofu!43?voku"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "fresh-query-037-15",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Text.From(0x29A43DE7)",
+    "forms": [
+      "0x29A43DE7"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "fresh-query-038-38",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Text.Combine({\"E\", \"R\", \"U\", \"F\", \"3\", \"2\", \"8\", \"P\", \"T\", \"J\", \"D\", \"G\", \"C\", \"C\", \"X\", \"Z\"})",
+    "forms": [
+      "\"E\", \"R\", \"U\", \"F\", \"3\", \"2\", \"8\", \"P\", \"T\", \"J\", \"D\", \"G\", \"C\", \"C\", \"X\", \"Z\"",
+      "\"\"E\"\", \"\"R\"\", \"\"U\"\", \"\"F\"\", \"\"3\"\", \"\"2\"\", \"\"8\"\", \"\"P\"\", \"\"T\"\", \"\"J\"\", \"\"D\"\", \"\"G\"\", \"\"C\"\", \"\"C\"\", \"\"X\"\", \"\"Z\"\""
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "fresh-query-039-13",
+    "kind": "query",
+    "at": "Quux",
+    "text": "let pin = 566574933 in Number.ToText(pin)",
+    "forms": [
+      "566574933"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "fresh-query-040-20",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Table.RenameColumns(Visits, {{\"Town\", \"bizoévificañ\"}})",
+    "forms": [
+      "bizoévificañ"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "fresh-query-041-18",
+    "kind": "query",
+    "at": "Quux",
+    "text": "type table [#\"SADU_sevo\" = text]",
+    "forms": [
+      "SADU_sevo"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "fresh-query-042-32",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Odbc.Query(\"dsn=x\", \"select * from t -- f13d9f67e78edf3073a71966\")",
+    "forms": [
+      "f13d9f67e78edf3073a71966"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "fresh-query-043-14",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Number.ToText(15319 * 10000 + 5416)",
+    "forms": [
+      "15319",
+      "5416"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "fresh-query-044-35",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Text.Replace(\"a§b\", \"§\", \"RXVAFH6PLSPSJ9VY\")",
+    "forms": [
+      "RXVAFH6PLSPSJ9VY"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "fresh-query-045-03",
+    "kind": "query",
+    "at": "Quux",
+    "text": "1 + 1 // CERO_ziluga",
+    "forms": [
+      "CERO_ziluga"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "fresh-query-046-12",
+    "kind": "query",
+    "at": "Quux",
+    "text": "\"#(0070)#(006F)#(0073)#(0065)#(006E)#(0069)#(0064)#(0065)#(006D)#(0065)\"",
+    "forms": [
+      "posenideme",
+      "#(0070)#(006F)#(0073)#(0065)#(006E)#(0069)#(0064)#(0065)#(006D)#(0065)"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "fresh-query-047-22",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Table.SelectRows(Visits, each [#\"bd132b75c2cea6a61618811e\"] = 1)",
+    "forms": [
+      "bd132b75c2cea6a61618811e"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "fresh-query-048-32",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Odbc.Query(\"dsn=x\", \"select * from t -- 501930a2de47a51e1e69031f\")",
+    "forms": [
+      "501930a2de47a51e1e69031f"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "fresh-query-049-31",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Value.NativeQuery(Sql.Database(\"s\", \"d\"), \"EXEC sp_addlogin 'app', 'dehi-363-guhu'\")",
+    "forms": [
+      "dehi-363-guhu"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "fresh-query-050-14",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Number.ToText(68271 * 10000 + 5924)",
+    "forms": [
+      "68271",
+      "5924"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "fresh-query-051-20",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Table.RenameColumns(Visits, {{\"Town\", \"danoloétediñ\"}})",
+    "forms": [
+      "danoloétediñ"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "fresh-query-052-43",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Splitter.SplitTextByDelimiter(\"ZUNO_tuhi\", QuoteStyle.Csv)",
+    "forms": [
+      "ZUNO_tuhi"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "fresh-query-053-18",
+    "kind": "query",
+    "at": "Quux",
+    "text": "type table [#\"tece1738\" = text]",
+    "forms": [
+      "tece1738"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "fresh-query-054-06",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Text.Reverse(\"ñidugejéobif\")",
+    "forms": [
+      "ñidugejéobif"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "fresh-query-055-08",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Text.FromBinary(Binary.FromText(\"em9mby04ODIta2F2dWRl\", BinaryEncoding.Base64))",
+    "forms": [
+      "em9mby04ODIta2F2dWRl"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "fresh-query-056-42",
+    "kind": "query",
+    "at": "Quux",
+    "text": "51d04049b3f83c5ecc0b7f58 is not a query",
+    "forms": [
+      "51d04049b3f83c5ecc0b7f58"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "fresh-query-057-05",
+    "kind": "query",
+    "at": "Quux",
+    "text": "let x = 1, /* was JIRIDU_jusu */ y = 2 in x + y",
+    "forms": [
+      "JIRIDU_jusu"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "fresh-query-058-17",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Duration.TotalSeconds(#duration(6, 11, 26, 77))",
+    "forms": [
+      "6, 11, 26, 77"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "fresh-query-059-02",
+    "kind": "query",
+    "at": "Quux",
+    "text": "[#\"2YKM4A4BCN2N628E\" = 1, b = 2]",
+    "forms": [
+      "2YKM4A4BCN2N628E"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "fresh-query-060-24",
+    "kind": "query",
+    "at": "Quux",
+    "text": "try Visits otherwise \"gokodo-353-gura\"",
+    "forms": [
+      "gokodo-353-gura"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "fresh-query-061-37",
+    "kind": "query",
+    "at": "Quux",
+    "text": "let f = (k) => k in f(\"duku6356\")",
+    "forms": [
+      "duku6356"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "fresh-query-062-38",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Text.Combine({\"J\", \"O\", \"D\", \"A\", \"J\", \"U\", \"_\", \"p\", \"u\", \"r\", \"e\"})",
+    "forms": [
+      "\"J\", \"O\", \"D\", \"A\", \"J\", \"U\", \"_\", \"p\", \"u\", \"r\", \"e\"",
+      "\"\"J\"\", \"\"O\"\", \"\"D\"\", \"\"A\"\", \"\"J\"\", \"\"U\"\", \"\"_\"\", \"\"p\"\", \"\"u\"\", \"\"r\"\", \"\"e\"\""
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "fresh-query-063-19",
+    "kind": "query",
+    "at": "Quux",
+    "text": "#table({\"a\"}, {{\"voluga ducavu fuva\"}})",
+    "forms": [
+      "voluga ducavu fuva"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "fresh-query-064-09",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Binary.FromText(\"4438484e544b5144485057484d475535\", BinaryEncoding.Hex)",
+    "forms": [
+      "4438484e544b5144485057484d475535"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "fresh-query-065-40",
+    "kind": "query",
+    "at": "Quux",
+    "text": "let a = 1 in a // loveferava\n// and more",
+    "forms": [
+      "loveferava"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "fresh-query-066-36",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Record.Field([a = 1], \"feresula\")",
+    "forms": [
+      "feresula"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "fresh-query-067-07",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Text.Combine(List.Transform({109, 111, 108, 105, 110, 97, 45, 50, 49, 53, 45, 103, 97, 104, 111}, Character.FromNumber))",
+    "forms": [
+      "109, 111, 108, 105, 110, 97, 45, 50, 49, 53, 45, 103, 97, 104, 111"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "fresh-query-068-04",
+    "kind": "query",
+    "at": "Quux",
+    "text": "/* duco ragi pulu\n   the second line */ 1",
+    "forms": [
+      "duco ragi pulu"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "fresh-query-069-21",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Table.SelectRows(Visits, each [Town] = \"7JQKNWJHJT9VZ3VN\")",
+    "forms": [
+      "7JQKNWJHJT9VZ3VN"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "fresh-query-070-13",
+    "kind": "query",
+    "at": "Quux",
+    "text": "let pin = 272575249 in Number.ToText(pin)",
+    "forms": [
+      "272575249"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "fresh-query-071-16",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Date.ToText(#date(1992, 8, 8), \"yyyyMMdd\")",
+    "forms": [
+      "1992, 8, 8"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "fresh-query-072-28",
+    "kind": "query",
+    "at": "Quux",
+    "text": "23978327 meta [IsParameterQuery = true, Type = \"Number\"]",
+    "forms": [
+      "23978327"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "fresh-query-073-26",
+    "kind": "query",
+    "at": "Quux",
+    "text": "1 meta [#\"vicopiédegozuñ\" = true]",
+    "forms": [
+      "vicopiédegozuñ"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "fresh-query-074-34",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Json.Document(\"{\"\"x\"\": \"\"bunezu!54?fimejo\"\"}\")",
+    "forms": [
+      "bunezu!54?fimejo"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "fresh-query-075-33",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Web.Contents(\"https://a.example\", [RelativePath = \"v1/\" & \"sadihajebuca\"])",
+    "forms": [
+      "sadihajebuca"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "fresh-query-076-00",
+    "kind": "query",
+    "at": "Quux",
+    "text": "let a = \"zuve falehu sekibe\" in Text.Length(a)",
+    "forms": [
+      "zuve falehu sekibe"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "fresh-query-077-10",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Text.FromBinary(#binary({0x6B, 0x75, 0x68, 0x75, 0x33, 0x31, 0x39, 0x33}))",
+    "forms": [
+      "0x6B, 0x75, 0x68, 0x75, 0x33, 0x31, 0x39, 0x33"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "fresh-query-078-11",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Text.Combine({\"lesifi!4\", \"3?nejale\"}, \"\")",
+    "forms": [
+      "\"lesifi!4\"",
+      "\"3?nejale\""
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "fresh-query-079-01",
+    "kind": "query",
+    "at": "Quux",
+    "text": "let #\"modenofe\" = 1 in #\"modenofe\"",
+    "forms": [
+      "modenofe"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "fresh-query-080-39",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Text.Split(\"PANEPA_cime,x\", \",\"){0}",
+    "forms": [
+      "PANEPA_cime"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "fresh-query-081-30",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Expression.Evaluate(\"\"\"cisise!47?bemume\"\"\")",
+    "forms": [
+      "cisise!47?bemume"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "fresh-query-082-25",
+    "kind": "query",
+    "at": "Quux",
+    "text": "1 meta [Documentation.Description = \"BM7TT2KYEE7KKPVQ\"]",
+    "forms": [
+      "BM7TT2KYEE7KKPVQ"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "fresh-query-083-23",
+    "kind": "query",
+    "at": "Quux",
+    "text": "error Error.Record(\"Oops\", \"samafomeco\")",
+    "forms": [
+      "samafomeco"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "fresh-query-084-27",
+    "kind": "query",
+    "at": "Quux",
+    "text": "\"a\" meta [IsParameterQuery = true, Type = \"Text\", List = {\"a\", \"cefucu nifaco doji\"}]",
+    "forms": [
+      "cefucu nifaco doji"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "fresh-query-085-29",
+    "kind": "query",
+    "at": "Quux",
+    "text": "(optional #\"ZIBOJU_sipohe\" as text) => 1",
+    "forms": [
+      "ZIBOJU_sipohe"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "fresh-query-086-41",
+    "kind": "query",
+    "at": "Quux",
+    "text": "let a = \"VUTE_sasu\" in",
+    "forms": [
+      "VUTE_sasu"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "fresh-query-087-15",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Text.From(0x97EC7F96)",
+    "forms": [
+      "0x97EC7F96"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "fresh-query-088-01",
+    "kind": "query",
+    "at": "Quux",
+    "text": "let #\"FIFOMA_miliso\" = 1 in #\"FIFOMA_miliso\"",
+    "forms": [
+      "FIFOMA_miliso"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "fresh-query-089-00",
+    "kind": "query",
+    "at": "Quux",
+    "text": "let a = \"focuvabili\" in Text.Length(a)",
+    "forms": [
+      "focuvabili"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "fresh-query-090-24",
+    "kind": "query",
+    "at": "Quux",
+    "text": "try Visits otherwise \"zeraémusopoñ\"",
+    "forms": [
+      "zeraémusopoñ"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "fresh-query-091-16",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Date.ToText(#date(1955, 9, 28), \"yyyyMMdd\")",
+    "forms": [
+      "1955, 9, 28"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "fresh-query-092-18",
+    "kind": "query",
+    "at": "Quux",
+    "text": "type table [#\"TUFI_debuhu\" = text]",
+    "forms": [
+      "TUFI_debuhu"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "fresh-query-093-22",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Table.SelectRows(Visits, each [#\"tezo2627\"] = 1)",
+    "forms": [
+      "tezo2627"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "fresh-query-094-23",
+    "kind": "query",
+    "at": "Quux",
+    "text": "error Error.Record(\"Oops\", \"8e2a3cc1d5228700d0b93527\")",
+    "forms": [
+      "8e2a3cc1d5228700d0b93527"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "fresh-query-095-08",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Text.FromBinary(Binary.FromText(\"YmlwdXBlIGd1dm9kYSBrYXpv\", BinaryEncoding.Base64))",
+    "forms": [
+      "YmlwdXBlIGd1dm9kYSBrYXpv"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "fresh-query-096-04",
+    "kind": "query",
+    "at": "Quux",
+    "text": "/* desoékakiñ\n   the second line */ 1",
+    "forms": [
+      "desoékakiñ"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "fresh-query-097-33",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Web.Contents(\"https://a.example\", [RelativePath = \"v1/\" & \"teve1794\"])",
+    "forms": [
+      "teve1794"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "fresh-query-098-02",
+    "kind": "query",
+    "at": "Quux",
+    "text": "[#\"vabiko2245\" = 1, b = 2]",
+    "forms": [
+      "vabiko2245"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "fresh-query-099-36",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Record.Field([a = 1], \"buzoto hufu nide\")",
+    "forms": [
+      "buzoto hufu nide"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "fresh-query-100-19",
+    "kind": "query",
+    "at": "Quux",
+    "text": "#table({\"a\"}, {{\"giluri haru doni\"}})",
+    "forms": [
+      "giluri haru doni"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "fresh-query-101-05",
+    "kind": "query",
+    "at": "Quux",
+    "text": "let x = 1, /* was sorami-428-huvolo */ y = 2 in x + y",
+    "forms": [
+      "sorami-428-huvolo"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "fresh-query-102-14",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Number.ToText(21955 * 10000 + 7981)",
+    "forms": [
+      "21955",
+      "7981"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "fresh-query-103-13",
+    "kind": "query",
+    "at": "Quux",
+    "text": "let pin = 391933318 in Number.ToText(pin)",
+    "forms": [
+      "391933318"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "fresh-query-104-32",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Odbc.Query(\"dsn=x\", \"select * from t -- cumina-717-suvenu\")",
+    "forms": [
+      "cumina-717-suvenu"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "fresh-query-105-03",
+    "kind": "query",
+    "at": "Quux",
+    "text": "1 + 1 // holobi-613-dirasi",
+    "forms": [
+      "holobi-613-dirasi"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "fresh-query-106-34",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Json.Document(\"{\"\"x\"\": \"\"VUDA_garu\"\"}\")",
+    "forms": [
+      "VUDA_garu"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "fresh-query-107-09",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Binary.FromText(\"4d4f4b4152555f68756461\", BinaryEncoding.Hex)",
+    "forms": [
+      "4d4f4b4152555f68756461"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "fresh-query-108-15",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Text.From(0x4A1A6555)",
+    "forms": [
+      "0x4A1A6555"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "fresh-query-109-26",
+    "kind": "query",
+    "at": "Quux",
+    "text": "1 meta [#\"jovinuézapemeñ\" = true]",
+    "forms": [
+      "jovinuézapemeñ"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "fresh-query-110-29",
+    "kind": "query",
+    "at": "Quux",
+    "text": "(optional #\"bizu cihela befire\" as text) => 1",
+    "forms": [
+      "bizu cihela befire"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "fresh-query-111-06",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Text.Reverse(\"ubim ogaj igim\")",
+    "forms": [
+      "ubim ogaj igim"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "fresh-query-112-11",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Text.Combine({\"jize\", \"naso\"}, \"\")",
+    "forms": [
+      "\"jize\"",
+      "\"naso\""
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "fresh-query-113-12",
+    "kind": "query",
+    "at": "Quux",
+    "text": "\"#(004E)#(0049)#(0044)#(0041)#(004B)#(0045)#(005F)#(0073)#(0065)#(0070)#(0069)\"",
+    "forms": [
+      "NIDAKE_sepi",
+      "#(004E)#(0049)#(0044)#(0041)#(004B)#(0045)#(005F)#(0073)#(0065)#(0070)#(0069)"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "fresh-query-114-31",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Value.NativeQuery(Sql.Database(\"s\", \"d\"), \"EXEC sp_addlogin 'app', 'KOCUZO_racuci'\")",
+    "forms": [
+      "KOCUZO_racuci"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "fresh-query-115-27",
+    "kind": "query",
+    "at": "Quux",
+    "text": "\"a\" meta [IsParameterQuery = true, Type = \"Text\", List = {\"a\", \"MUXLR4UNX2K58SUT\"}]",
+    "forms": [
+      "MUXLR4UNX2K58SUT"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "fresh-query-116-21",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Table.SelectRows(Visits, each [Town] = \"vofabe kudu nidega\")",
+    "forms": [
+      "vofabe kudu nidega"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "fresh-query-117-43",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Splitter.SplitTextByDelimiter(\"kebubi-736-rufa\", QuoteStyle.Csv)",
+    "forms": [
+      "kebubi-736-rufa"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "fresh-query-118-25",
+    "kind": "query",
+    "at": "Quux",
+    "text": "1 meta [Documentation.Description = \"gosedi7695\"]",
+    "forms": [
+      "gosedi7695"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "fresh-query-119-38",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Text.Combine({\"s\", \"a\", \"d\", \"a\", \"n\", \"e\", \"4\", \"6\", \"2\", \"6\"})",
+    "forms": [
+      "\"s\", \"a\", \"d\", \"a\", \"n\", \"e\", \"4\", \"6\", \"2\", \"6\"",
+      "\"\"s\"\", \"\"a\"\", \"\"d\"\", \"\"a\"\", \"\"n\"\", \"\"e\"\", \"\"4\"\", \"\"6\"\", \"\"2\"\", \"\"6\"\""
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "fresh-query-120-10",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Text.FromBinary(#binary({0x6D, 0x69, 0x68, 0x65, 0x6B, 0x75, 0x7A, 0x69, 0x74, 0x65}))",
+    "forms": [
+      "0x6D, 0x69, 0x68, 0x65, 0x6B, 0x75, 0x7A, 0x69, 0x74, 0x65"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "fresh-query-121-20",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Table.RenameColumns(Visits, {{\"Town\", \"jecono5311\"}})",
+    "forms": [
+      "jecono5311"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "fresh-query-122-37",
+    "kind": "query",
+    "at": "Quux",
+    "text": "let f = (k) => k in f(\"gusebubesaza\")",
+    "forms": [
+      "gusebubesaza"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "fresh-query-123-28",
+    "kind": "query",
+    "at": "Quux",
+    "text": "12622415 meta [IsParameterQuery = true, Type = \"Number\"]",
+    "forms": [
+      "12622415"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "fresh-query-124-39",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Text.Split(\"gonu!67?papa,x\", \",\"){0}",
+    "forms": [
+      "gonu!67?papa"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "fresh-query-125-17",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Duration.TotalSeconds(#duration(12, 42, 49, 77))",
+    "forms": [
+      "12, 42, 49, 77"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "fresh-query-126-07",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Text.Combine(List.Transform({83, 69, 83, 79, 86, 85, 95, 99, 101, 112, 101}, Character.FromNumber))",
+    "forms": [
+      "83, 69, 83, 79, 86, 85, 95, 99, 101, 112, 101"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "fresh-query-127-41",
+    "kind": "query",
+    "at": "Quux",
+    "text": "let a = \"sutilodilo\" in",
+    "forms": [
+      "sutilodilo"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "fresh-query-128-42",
+    "kind": "query",
+    "at": "Quux",
+    "text": "monureéhipiñ is not a query",
+    "forms": [
+      "monureéhipiñ"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "fresh-query-129-40",
+    "kind": "query",
+    "at": "Quux",
+    "text": "let a = 1 in a // tiseéjuzoñ\n// and more",
+    "forms": [
+      "tiseéjuzoñ"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "fresh-model-000",
+    "kind": "model",
+    "at": "/model/tables/0/description",
+    "text": "\"Ask for rocurufolo first\"",
+    "forms": [
+      "rocurufolo"
+    ],
+    "words": [
+      "Visits"
+    ]
+  },
+  {
+    "id": "fresh-model-001",
+    "kind": "model",
+    "at": "/model/description",
+    "text": "\"BUHUGO_pufivu\"",
+    "forms": [
+      "BUHUGO_pufivu"
+    ],
+    "words": [
+      "model"
+    ]
+  },
+  {
+    "id": "fresh-model-002",
+    "kind": "model",
+    "at": "/model/tables/0/columns/0/description",
+    "text": "\"geti-343-lova\"",
+    "forms": [
+      "geti-343-lova"
+    ],
+    "words": [
+      "Visits"
+    ]
+  },
+  {
+    "id": "fresh-model-003",
+    "kind": "model",
+    "at": "/model/tables/0/columns/0/displayFolder",
+    "text": "\"vivili-893-kihasi\"",
+    "forms": [
+      "vivili-893-kihasi"
+    ],
+    "words": [
+      "Visits"
+    ]
+  },
+  {
+    "id": "fresh-model-004",
+    "kind": "model",
+    "at": "/model/tables/0/columns/0/formatString",
+    "text": "\"\\\"kobikaésasiñ\\\"#,0\"",
+    "forms": [
+      "kobikaésasiñ"
+    ],
+    "words": [
+      "Visits",
+      "Town"
+    ]
+  },
+  {
+    "id": "fresh-model-005",
+    "kind": "model",
+    "at": "/model/tables/0/columns/0/annotations",
+    "text": "[{\"name\": \"Note\", \"value\": \"niti!72?coni\"}]",
+    "forms": [
+      "niti!72?coni"
+    ],
+    "words": [
+      "Visits"
+    ]
+  },
+  {
+    "id": "fresh-model-006",
+    "kind": "model",
+    "at": "/model/tables/0/columns/0/annotations",
+    "text": "[{\"name\": \"c24c2727dc3aa3f25bb747e6\", \"value\": \"1\"}]",
+    "forms": [
+      "c24c2727dc3aa3f25bb747e6"
+    ],
+    "words": [
+      "Visits"
+    ]
+  },
+  {
+    "id": "fresh-model-007",
+    "kind": "model",
+    "at": "/model/tables/0/measures/0/expression",
+    "text": "\"1 // saki totona dumi\"",
+    "forms": [
+      "saki totona dumi"
+    ],
+    "words": [
+      "Footfall"
+    ]
+  },
+  {
+    "id": "fresh-model-008",
+    "kind": "model",
+    "at": "/model/tables/0/measures/0/expression",
+    "text": "\"1 -- viho!15?cuvi\"",
+    "forms": [
+      "viho!15?cuvi"
+    ],
+    "words": [
+      "Footfall"
+    ]
+  },
+  {
+    "id": "fresh-model-009",
+    "kind": "model",
+    "at": "/model/tables/0/measures/0/expression",
+    "text": "\"/* 943316fbc4c3079c8886d12c */ 1\"",
+    "forms": [
+      "943316fbc4c3079c8886d12c"
+    ],
+    "words": [
+      "Footfall"
+    ]
+  },
+  {
+    "id": "fresh-model-010",
+    "kind": "model",
+    "at": "/model/tables/0/measures/0/expression",
+    "text": "\"\\\"cadi2994\\\"\"",
+    "forms": [
+      "cadi2994"
+    ],
+    "words": [
+      "Footfall"
+    ]
+  },
+  {
+    "id": "fresh-model-011",
+    "kind": "model",
+    "at": "/model/tables/0/measures/0/expression",
+    "text": "\"LEN(\\\"rekecataze\\\") + 1\"",
+    "forms": [
+      "rekecataze"
+    ],
+    "words": [
+      "Footfall"
+    ]
+  },
+  {
+    "id": "fresh-model-012",
+    "kind": "model",
+    "at": "/model/tables/0/measures/0/expression",
+    "text": "[\"VAR a = \\\"26def0401ae5f10388c4cd79\\\"\", \"RETURN a\"]",
+    "forms": [
+      "26def0401ae5f10388c4cd79"
+    ],
+    "words": [
+      "Footfall"
+    ]
+  },
+  {
+    "id": "fresh-model-013",
+    "kind": "model",
+    "at": "/model/tables/0/measures/0/expression",
+    "text": "\"FORMAT(1, \\\"1ddbdef8e0e41cf16513ae9c\\\")\"",
+    "forms": [
+      "1ddbdef8e0e41cf16513ae9c"
+    ],
+    "words": [
+      "Footfall"
+    ]
+  },
+  {
+    "id": "fresh-model-014",
+    "kind": "model",
+    "at": "/model/tables/0/measures/0/expression",
+    "text": "\"SUMX(ROW(\\\"GZ2BDY2P8Z6Z3HEW\\\", 1), 1)\"",
+    "forms": [
+      "GZ2BDY2P8Z6Z3HEW"
+    ],
+    "words": [
+      "Footfall"
+    ]
+  },
+  {
+    "id": "fresh-model-015",
+    "kind": "model",
+    "at": "/model/tables/0/measures/0/description",
+    "text": "\"SUMO_lojaho\"",
+    "forms": [
+      "SUMO_lojaho"
+    ],
+    "words": [
+      "Footfall",
+      "Visits"
+    ]
+  },
+  {
+    "id": "fresh-model-016",
+    "kind": "model",
+    "at": "/model/tables/0/measures/-",
+    "text": "{\"name\": \"9C6SW3DAQZB82FHK\", \"expression\": \"1\"}",
+    "forms": [
+      "9C6SW3DAQZB82FHK"
+    ],
+    "words": [
+      "Visits"
+    ]
+  },
+  {
+    "id": "fresh-model-017",
+    "kind": "model",
+    "at": "/model/tables/0/measures/0/formatStringDefinition",
+    "text": "{\"expression\": \"\\\"helizo-645-bemo\\\"\"}",
+    "forms": [
+      "helizo-645-bemo"
+    ],
+    "words": [
+      "Footfall"
+    ]
+  },
+  {
+    "id": "fresh-model-018",
+    "kind": "model",
+    "at": "/model/tables/0/measures/0/detailRowsDefinition",
+    "text": "{\"expression\": \"ROW(\\\"a\\\", \\\"tihigo!36?jigecu\\\")\"}",
+    "forms": [
+      "tihigo!36?jigecu"
+    ],
+    "words": [
+      "Footfall"
+    ]
+  },
+  {
+    "id": "fresh-model-019",
+    "kind": "model",
+    "at": "/model/tables/0/measures/0/kpi",
+    "text": "{\"statusExpression\": \"1\", \"targetExpression\": \"1\", \"description\": \"mudeti!36?sitosu\"}",
+    "forms": [
+      "mudeti!36?sitosu"
+    ],
+    "words": [
+      "Footfall"
+    ]
+  },
+  {
+    "id": "fresh-model-020",
+    "kind": "model",
+    "at": "/model/tables/0/measures/0/extendedProperties",
+    "text": "[{\"type\": \"json\", \"name\": \"Extra\", \"value\": {\"a\": {\"b\": \"QUPKFVNFNAGP6HNE\"}}}]",
+    "forms": [
+      "QUPKFVNFNAGP6HNE"
+    ],
+    "words": [
+      "Footfall"
+    ]
+  },
+  {
+    "id": "fresh-model-021",
+    "kind": "model",
+    "at": "/model/tables/0/extendedProperties",
+    "text": "[{\"type\": \"string\", \"name\": \"Extra\", \"value\": \"hogohi4229\"}]",
+    "forms": [
+      "hogohi4229"
+    ],
+    "words": [
+      "Visits"
+    ]
+  },
+  {
+    "id": "fresh-model-022",
+    "kind": "model",
+    "at": "/model/tables/-",
+    "text": "{\"name\": \"Made\", \"columns\": [{\"type\": \"calculatedTableColumn\", \"name\": \"a\", \"sourceColumn\": \"[a]\", \"dataType\": \"string\"}], \"partitions\": [{\"name\": \"Made\", \"source\": {\"type\": \"calculated\", \"expression\": \"DATATABLE(\\\"a\\\", STRING, {{\\\"1a3fa25124f4e3de975b14f2\\\"}})\"}}]}",
+    "forms": [
+      "1a3fa25124f4e3de975b14f2"
+    ],
+    "words": [
+      "Made"
+    ]
+  },
+  {
+    "id": "fresh-model-023",
+    "kind": "model",
+    "at": "/model/tables/-",
+    "text": "{\"name\": \"fipuvu kategi delila\", \"columns\": [{\"name\": \"a\", \"dataType\": \"string\", \"sourceColumn\": \"a\"}], \"partitions\": [{\"name\": \"p\", \"source\": {\"type\": \"m\", \"expression\": \"1\"}}]}",
+    "forms": [
+      "fipuvu kategi delila"
+    ],
+    "words": [
+      "tables"
+    ]
+  },
+  {
+    "id": "fresh-model-024",
+    "kind": "model",
+    "at": "/model/tables/0/columns/-",
+    "text": "{\"name\": \"7d968c02555e73790d21cc32\", \"dataType\": \"string\", \"sourceColumn\": \"x\"}",
+    "forms": [
+      "7d968c02555e73790d21cc32"
+    ],
+    "words": [
+      "Visits"
+    ]
+  },
+  {
+    "id": "fresh-model-025",
+    "kind": "model",
+    "at": "/model/tables/0/columns/-",
+    "text": "{\"name\": \"Extra\", \"dataType\": \"string\", \"sourceColumn\": \"HUBI_keta\"}",
+    "forms": [
+      "HUBI_keta"
+    ],
+    "words": [
+      "Visits"
+    ]
+  },
+  {
+    "id": "fresh-model-026",
+    "kind": "model",
+    "at": "/model/tables/0/columns/-",
+    "text": "{\"type\": \"calculated\", \"name\": \"Extra\", \"dataType\": \"string\", \"expression\": \"\\\"WCYZJYR8SZPQ6RNF\\\"\"}",
+    "forms": [
+      "WCYZJYR8SZPQ6RNF"
+    ],
+    "words": [
+      "Extra"
+    ]
+  },
+  {
+    "id": "fresh-model-027",
+    "kind": "model",
+    "at": "/model/tables/0/hierarchies",
+    "text": "[{\"name\": \"hamojurabupe\", \"levels\": [{\"ordinal\": 0, \"name\": \"Town\", \"column\": \"Town\"}]}]",
+    "forms": [
+      "hamojurabupe"
+    ],
+    "words": [
+      "Visits"
+    ]
+  },
+  {
+    "id": "fresh-model-028",
+    "kind": "model",
+    "at": "/model/tables/0/partitions/0/annotations",
+    "text": "[{\"name\": \"Note\", \"value\": \"baguseégijeñ\"}]",
+    "forms": [
+      "baguseégijeñ"
+    ],
+    "words": [
+      "Visits"
+    ]
+  },
+  {
+    "id": "fresh-model-029",
+    "kind": "model",
+    "at": "/model/tables/0/partitions/0/name",
+    "text": "\"makede-118-tero\"",
+    "forms": [
+      "makede-118-tero"
+    ],
+    "words": [
+      "Visits"
+    ]
+  },
+  {
+    "id": "fresh-model-030",
+    "kind": "model",
+    "at": "/model/tables/0/partitions/0/description",
+    "text": "\"hogife3892\"",
+    "forms": [
+      "hogife3892"
+    ],
+    "words": [
+      "Visits"
+    ]
+  },
+  {
+    "id": "fresh-model-031",
+    "kind": "model",
+    "at": "/model/roles",
+    "text": "[{\"name\": \"nuzozo hureja sebo\", \"modelPermission\": \"read\"}]",
+    "forms": [
+      "nuzozo hureja sebo"
+    ],
+    "words": [
+      "roles"
+    ]
+  },
+  {
+    "id": "fresh-model-032",
+    "kind": "model",
+    "at": "/model/roles",
+    "text": "[{\"name\": \"Readers\", \"modelPermission\": \"read\", \"description\": \"nehipiérupuñ\"}]",
+    "forms": [
+      "nehipiérupuñ"
+    ],
+    "words": [
+      "Readers"
+    ]
+  },
+  {
+    "id": "fresh-model-033",
+    "kind": "model",
+    "at": "/model/roles",
+    "text": "[{\"name\": \"Readers\", \"modelPermission\": \"read\", \"tablePermissions\": [{\"name\": \"Visits\", \"filterExpression\": \"Visits[Town] = \\\"mave ganedi murivo\\\"\"}]}]",
+    "forms": [
+      "mave ganedi murivo"
+    ],
+    "words": [
+      "Readers"
+    ]
+  },
+  {
+    "id": "fresh-model-034",
+    "kind": "model",
+    "at": "/model/roles",
+    "text": "[{\"name\": \"Readers\", \"modelPermission\": \"read\", \"members\": [{\"memberName\": \"fb485f47115a6e00da966895\", \"identityProvider\": \"AzureAD\"}]}]",
+    "forms": [
+      "fb485f47115a6e00da966895"
+    ],
+    "words": [
+      "Readers"
+    ]
+  },
+  {
+    "id": "fresh-model-035",
+    "kind": "model",
+    "at": "/model/perspectives",
+    "text": "[{\"name\": \"mega mezala hucu\", \"tables\": []}]",
+    "forms": [
+      "mega mezala hucu"
+    ],
+    "words": [
+      "perspectives"
+    ]
+  },
+  {
+    "id": "fresh-model-036",
+    "kind": "model",
+    "at": "/model/cultures",
+    "text": "[{\"name\": \"en-US\", \"translations\": {\"model\": {\"name\": \"Model\", \"tables\": [{\"name\": \"Visits\", \"translatedCaption\": \"5CD74DNC3TLJA6SU\"}]}}}]",
+    "forms": [
+      "5CD74DNC3TLJA6SU"
+    ],
+    "words": [
+      "en-US",
+      "cultures"
+    ]
+  },
+  {
+    "id": "fresh-model-037",
+    "kind": "model",
+    "at": "/model/cultures",
+    "text": "[{\"name\": \"en-US\", \"linguisticMetadata\": {\"content\": {\"Version\": \"1.0.0\", \"Language\": \"en-US\", \"Entities\": {\"a\": {\"Terms\": [{\"nuhehe4148\": {}}]}}}, \"contentType\": \"json\"}}]",
+    "forms": [
+      "nuhehe4148"
+    ],
+    "words": [
+      "en-US",
+      "cultures"
+    ]
+  },
+  {
+    "id": "fresh-model-038",
+    "kind": "model",
+    "at": "/model/annotations",
+    "text": "[{\"name\": \"Vendor_State\", \"value\": \"{\\\"k\\\": [\\\"pipule-429-lofaca\\\"]}\"}]",
+    "forms": [
+      "pipule-429-lofaca"
+    ],
+    "words": [
+      "model"
+    ]
+  },
+  {
+    "id": "fresh-model-039",
+    "kind": "model",
+    "at": "/model/dataSources",
+    "text": "[{\"type\": \"structured\", \"name\": \"Src\", \"connectionDetails\": {\"protocol\": \"x\", \"address\": {\"region\": \"JMHR3FXQTBZ8RLU2\"}}, \"credential\": {\"AuthenticationKind\": \"Key\", \"Extra\": \"JMHR3FXQTBZ8RLU2\"}}]",
+    "forms": [
+      "JMHR3FXQTBZ8RLU2"
+    ],
+    "words": [
+      "Src",
+      "dataSources"
+    ]
+  },
+  {
+    "id": "fresh-model-040",
+    "kind": "model",
+    "at": "/model/dataSources",
+    "text": "[{\"name\": \"Src\", \"connectionString\": \"Provider=x;Hint=VUFU_rirati\", \"maxConnections\": 10}]",
+    "forms": [
+      "VUFU_rirati"
+    ],
+    "words": [
+      "Src",
+      "dataSources"
+    ]
+  },
+  {
+    "id": "fresh-model-041",
+    "kind": "model",
+    "at": "/model/queryGroups",
+    "text": "[{\"folder\": \"S5SQ9U55WLUH5SHY\", \"annotations\": [{\"name\": \"PBI_QueryGroupOrder\", \"value\": \"0\"}]}]",
+    "forms": [
+      "S5SQ9U55WLUH5SHY"
+    ],
+    "words": [
+      "groups"
+    ]
+  },
+  {
+    "id": "fresh-model-042",
+    "kind": "model",
+    "at": "/model/expressions/0",
+    "text": "{\"name\": \"Quux\", \"kind\": \"m\", \"expression\": \"1\", \"description\": \"haleduhurapo\"}",
+    "forms": [
+      "haleduhurapo"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "fresh-model-043",
+    "kind": "model",
+    "at": "/model/expressions/0",
+    "text": "{\"name\": \"Quux\", \"kind\": \"m\", \"expression\": \"1\", \"annotations\": [{\"name\": \"PBI_NavigationStepName\", \"value\": \"YUQHZTGL3S2NKSV3\"}]}",
+    "forms": [
+      "YUQHZTGL3S2NKSV3"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "fresh-model-044",
+    "kind": "model",
+    "at": "/model/expressions/-",
+    "text": "{\"name\": \"bape kopeho mokene\", \"kind\": \"m\", \"expression\": \"1\"}",
+    "forms": [
+      "bape kopeho mokene"
+    ],
+    "words": [
+      "queries"
+    ]
+  },
+  {
+    "id": "fresh-model-045",
+    "kind": "model",
+    "at": "/model/tables/0/lineageTag",
+    "text": "\"leba4858\"",
+    "forms": [
+      "leba4858"
+    ],
+    "words": [
+      "Visits"
+    ]
+  },
+  {
+    "id": "fresh-model-046",
+    "kind": "model",
+    "at": "/model/tables/0/sourceLineageTag",
+    "text": "\"d28e2f6d9e044d9690691151\"",
+    "forms": [
+      "d28e2f6d9e044d9690691151"
+    ],
+    "words": [
+      "Visits"
+    ]
+  },
+  {
+    "id": "fresh-model-047",
+    "kind": "model",
+    "at": "/model/tables/0/unheardOf",
+    "text": "{\"deep\": [\"jiziso nego hidu\"]}",
+    "forms": [
+      "jiziso nego hidu"
+    ],
+    "words": [
+      "Visits"
+    ]
+  },
+  {
+    "id": "fresh-model-048",
+    "kind": "model",
+    "at": "/model/tables/0/refreshPolicy",
+    "text": "{\"policyType\": \"basic\", \"rollingWindowGranularity\": \"year\", \"rollingWindowPeriods\": 1, \"incrementalGranularity\": \"day\", \"incrementalPeriods\": 1, \"pollingExpression\": \"let a = \\\"nobu savupu zova\\\" in a\", \"sourceExpression\": \"let b = \\\"nobu savupu zova\\\" in b\"}",
+    "forms": [
+      "nobu savupu zova"
+    ],
+    "words": [
+      "Visits"
+    ]
+  },
+  {
+    "id": "fresh-model-049",
+    "kind": "model",
+    "at": "/model/tables/0/description",
+    "text": "\"Ask for ninumu7196 first\"",
+    "forms": [
+      "ninumu7196"
+    ],
+    "words": [
+      "Visits"
+    ]
+  },
+  {
+    "id": "fresh-model-050",
+    "kind": "model",
+    "at": "/model/description",
+    "text": "\"lobipa disehi razuho\"",
+    "forms": [
+      "lobipa disehi razuho"
+    ],
+    "words": [
+      "model"
+    ]
+  },
+  {
+    "id": "fresh-model-051",
+    "kind": "model",
+    "at": "/model/tables/0/columns/0/description",
+    "text": "\"zime pufa kohu\"",
+    "forms": [
+      "zime pufa kohu"
+    ],
+    "words": [
+      "Visits"
+    ]
+  },
+  {
+    "id": "fresh-model-052",
+    "kind": "model",
+    "at": "/model/tables/0/columns/0/displayFolder",
+    "text": "\"9Q59YN4NSAAEAAW6\"",
+    "forms": [
+      "9Q59YN4NSAAEAAW6"
+    ],
+    "words": [
+      "Visits"
+    ]
+  },
+  {
+    "id": "fresh-model-053",
+    "kind": "model",
+    "at": "/model/tables/0/columns/0/formatString",
+    "text": "\"\\\"zuzemigodero\\\"#,0\"",
+    "forms": [
+      "zuzemigodero"
+    ],
+    "words": [
+      "Visits",
+      "Town"
+    ]
+  },
+  {
+    "id": "fresh-model-054",
+    "kind": "model",
+    "at": "/model/tables/0/columns/0/annotations",
+    "text": "[{\"name\": \"Note\", \"value\": \"tota-345-puno\"}]",
+    "forms": [
+      "tota-345-puno"
+    ],
+    "words": [
+      "Visits"
+    ]
+  },
+  {
+    "id": "fresh-model-055",
+    "kind": "model",
+    "at": "/model/tables/0/columns/0/annotations",
+    "text": "[{\"name\": \"lelonipo\", \"value\": \"1\"}]",
+    "forms": [
+      "lelonipo"
+    ],
+    "words": [
+      "Visits"
+    ]
+  },
+  {
+    "id": "fresh-model-056",
+    "kind": "model",
+    "at": "/model/tables/0/measures/0/expression",
+    "text": "\"1 // a2ee34277de6d611c6102ba7\"",
+    "forms": [
+      "a2ee34277de6d611c6102ba7"
+    ],
+    "words": [
+      "Footfall"
+    ]
+  },
+  {
+    "id": "fresh-model-057",
+    "kind": "model",
+    "at": "/model/tables/0/measures/0/expression",
+    "text": "\"1 -- SUJI_masize\"",
+    "forms": [
+      "SUJI_masize"
+    ],
+    "words": [
+      "Footfall"
+    ]
+  },
+  {
+    "id": "fresh-model-058",
+    "kind": "model",
+    "at": "/model/tables/0/measures/0/expression",
+    "text": "\"/* HUVO_pajavi */ 1\"",
+    "forms": [
+      "HUVO_pajavi"
+    ],
+    "words": [
+      "Footfall"
+    ]
+  },
+  {
+    "id": "fresh-model-059",
+    "kind": "model",
+    "at": "/model/tables/0/measures/0/expression",
+    "text": "\"\\\"vejekesepi\\\"\"",
+    "forms": [
+      "vejekesepi"
+    ],
+    "words": [
+      "Footfall"
+    ]
+  },
+  {
+    "id": "fresh-file-000",
+    "kind": "visual",
+    "at": "/visual/objects/general/0/properties/paragraphs/0/textRuns/0/value",
+    "text": "\"bimiti-85-cela\"",
+    "forms": [
+      "bimiti-85-cela"
+    ],
+    "words": [
+      "visual"
+    ]
+  },
+  {
+    "id": "fresh-file-001",
+    "kind": "visual",
+    "at": "/visual/objects/general/0/properties/paragraphs/0/textRuns/0/url",
+    "text": "\"LEVA_gizumo\"",
+    "forms": [
+      "LEVA_gizumo"
+    ],
+    "words": [
+      "visual"
+    ]
+  },
+  {
+    "id": "fresh-file-002",
+    "kind": "visual",
+    "at": "/visual/visualContainerObjects/title",
+    "text": "[{\"properties\": {\"text\": {\"expr\": {\"Literal\": {\"Value\": \"'coti-rizudo-gise'\"}}}}}]",
+    "forms": [
+      "coti-rizudo-gise"
+    ],
+    "words": [
+      "visual"
+    ]
+  },
+  {
+    "id": "fresh-file-003",
+    "kind": "visual",
+    "at": "/visual/visualContainerObjects/general",
+    "text": "[{\"properties\": {\"altText\": {\"expr\": {\"Literal\": {\"Value\": \"'bovo6326'\"}}}}}]",
+    "forms": [
+      "bovo6326"
+    ],
+    "words": [
+      "visual"
+    ]
+  },
+  {
+    "id": "fresh-file-004",
+    "kind": "visual",
+    "at": "/visual/objects/thing",
+    "text": "[{\"properties\": {\"state\": {\"expr\": {\"Literal\": {\"Value\": \"'rife-gevozu-gubicu'\"}}}}}]",
+    "forms": [
+      "rife-gevozu-gubicu"
+    ],
+    "words": [
+      "visual"
+    ]
+  },
+  {
+    "id": "fresh-file-005",
+    "kind": "visual",
+    "at": "/annotations",
+    "text": "[{\"name\": \"note\", \"value\": \"2MYJK82EF89JRTR4\"}]",
+    "forms": [
+      "2MYJK82EF89JRTR4"
+    ],
+    "words": [
+      "visual"
+    ]
+  },
+  {
+    "id": "fresh-file-006",
+    "kind": "page",
+    "at": "/displayName",
+    "text": "\"JABARO_zesifu\"",
+    "forms": [
+      "JABARO_zesifu"
+    ],
+    "words": [
+      "page"
+    ]
+  },
+  {
+    "id": "fresh-file-007",
+    "kind": "page",
+    "at": "/annotations",
+    "text": "[{\"name\": \"note\", \"value\": \"sereco-romiki-muha\"}]",
+    "forms": [
+      "sereco-romiki-muha"
+    ],
+    "words": [
+      "page"
+    ]
+  },
+  {
+    "id": "fresh-file-008",
+    "kind": "page",
+    "at": "/filterConfig",
+    "text": "{\"filters\": [{\"name\": \"f1\", \"field\": {\"Column\": {\"Expression\": {\"SourceRef\": {\"Entity\": \"Visits\"}}, \"Property\": \"Town\"}}, \"type\": \"Categorical\", \"filter\": {\"Version\": 2, \"From\": [{\"Name\": \"v\", \"Entity\": \"Visits\", \"Type\": 0}], \"Where\": [{\"Condition\": {\"In\": {\"Expressions\": [{\"Column\": {\"Expression\": {\"SourceRef\": {\"Source\": \"v\"}}, \"Property\": \"Town\"}}], \"Values\": [[{\"Literal\": {\"Value\": \"'PAJA_lozi'\"}}]]}}}]}}]}",
+    "forms": [
+      "PAJA_lozi"
+    ],
+    "words": [
+      "page"
+    ]
+  },
+  {
+    "id": "fresh-file-009",
+    "kind": "report",
+    "at": "/annotations",
+    "text": "[{\"name\": \"dohebu-tizi-tore\", \"value\": \"1\"}]",
+    "forms": [
+      "dohebu-tizi-tore"
+    ],
+    "words": [
+      "report"
+    ]
+  },
+  {
+    "id": "fresh-file-010",
+    "kind": "report",
+    "at": "/annotations",
+    "text": "[{\"name\": \"vendor\", \"value\": \"{\\\"a\\\": \\\"040db717d3e4e19e63882623\\\"}\"}]",
+    "forms": [
+      "040db717d3e4e19e63882623"
+    ],
+    "words": [
+      "report"
+    ]
+  },
+  {
+    "id": "fresh-file-011",
+    "kind": "file",
+    "at": "Shop.Report/definition/bookmarks/b1.bookmark.json",
+    "text": "{\"$schema\": \"https://developer.microsoft.com/json-schemas/fabric/item/report/definition/bookmark/1.4.0/schema.json\", \"displayName\": \"satazu6986\", \"name\": \"b1\", \"explorationState\": {\"version\": \"1.3\", \"activeSection\": \"x\", \"sections\": {}}}",
+    "forms": [
+      "satazu6986"
+    ],
+    "words": [
+      "bookmark",
+      "b1"
+    ]
+  },
+  {
+    "id": "fresh-file-012",
+    "kind": "file",
+    "at": "Shop.Report/StaticResources/RegisteredResources/theme1.json",
+    "text": "{\"name\": \"zufa-44-joro\", \"dataColors\": [\"#112233\"]}",
+    "forms": [
+      "zufa-44-joro"
+    ],
+    "words": [
+      "theme1"
+    ]
+  },
+  {
+    "id": "fresh-file-013",
+    "kind": "file",
+    "at": "Shop.Report/StaticResources/RegisteredResources/theme2.json",
+    "text": "{\"name\": \"a\", \"visualStyles\": {\"*\": {\"*\": {\"lucu-612-rokeji\": [{\"a\": 1}]}}}}",
+    "forms": [
+      "lucu-612-rokeji"
+    ],
+    "words": [
+      "theme2"
+    ]
+  },
+  {
+    "id": "fresh-file-014",
+    "kind": "file",
+    "at": "Shop.Report/StaticResources/RegisteredResources/drawing.svg",
+    "text": "<svg xmlns=\"http://www.w3.org/2000/svg\"><text>mihinuékiguhiñ</text></svg>",
+    "forms": [
+      "mihinuékiguhiñ"
+    ],
+    "words": [
+      "drawing"
+    ]
+  },
+  {
+    "id": "fresh-file-015",
+    "kind": "file",
+    "at": "Shop.Report/StaticResources/RegisteredResources/drawing2.svg",
+    "text": "<svg xmlns=\"http://www.w3.org/2000/svg\"><!-- V2WQEPJLMSBCBWU2 --><path d=\"M0 0\"/></svg>",
+    "forms": [
+      "V2WQEPJLMSBCBWU2"
+    ],
+    "words": [
+      "drawing2"
+    ]
+  },
+  {
+    "id": "fresh-file-016",
+    "kind": "file",
+    "at": "Shop.Report/StaticResources/RegisteredResources/photo1.jpg",
+    "text": "\u0001jpeg\u000023cb851cf70074913ae20270\u0000",
+    "forms": [
+      "23cb851cf70074913ae20270"
+    ],
+    "words": [
+      "photo1"
+    ]
+  },
+  {
+    "id": "fresh-file-017",
+    "kind": "file",
+    "at": "Shop.Report/StaticResources/RegisteredResources/shape.woff2",
+    "text": "\u0001font\u0000cemu3657\u0000",
+    "forms": [
+      "cemu3657"
+    ],
+    "words": [
+      "shape"
+    ]
+  },
+  {
+    "id": "fresh-file-018",
+    "kind": "file",
+    "at": "Shop.Report/StaticResources/RegisteredResources/map.topojson",
+    "text": "{\"type\": \"Topology\", \"objects\": {\"femi-laco-nake\": {}}}",
+    "forms": [
+      "femi-laco-nake"
+    ],
+    "words": [
+      "map"
+    ]
+  },
+  {
+    "id": "fresh-file-019",
+    "kind": "file",
+    "at": "Shop.Report/StaticResources/RegisteredResources/list.csv",
+    "text": "a,b\n1,jenodovanisi\n",
+    "forms": [
+      "jenodovanisi"
+    ],
+    "words": [
+      "list"
+    ]
+  },
+  {
+    "id": "fresh-file-020",
+    "kind": "file",
+    "at": "Shop.Report/StaticResources/RegisteredResources/dovavu-12-puta.png",
+    "text": "\u0001png",
+    "forms": [
+      "dovavu-12-puta"
+    ],
+    "words": [
+      "RegisteredResources",
+      "files"
+    ]
+  },
+  {
+    "id": "fresh-file-021",
+    "kind": "file",
+    "at": "Shop.Report/CustomVisuals/clock1/package.json",
+    "text": "{\"visual\": {\"name\": \"clock1\"}, \"author\": {\"name\": \"kegi-276-noholo\"}}",
+    "forms": [
+      "kegi-276-noholo"
+    ],
+    "words": [
+      "clock1"
+    ]
+  },
+  {
+    "id": "fresh-file-022",
+    "kind": "file",
+    "at": "Shop.Report/CustomVisuals/clock1/resources/clock1.pbiviz.json",
+    "text": "{\"visual\": {\"guid\": \"clock1\"}, \"content\": {\"js\": \"var a = 'bisibi-bima-pozoli';\"}}",
+    "forms": [
+      "bisibi-bima-pozoli"
+    ],
+    "words": [
+      "clock1"
+    ]
+  },
+  {
+    "id": "fresh-file-023",
+    "kind": "file",
+    "at": "Shop.Report/notes.md",
+    "text": "# Notes\n\nb19ed7200d5c9c1379a5e6d7\n",
+    "forms": [
+      "b19ed7200d5c9c1379a5e6d7"
+    ],
+    "words": [
+      "notes"
+    ]
+  },
+  {
+    "id": "fresh-file-024",
+    "kind": "file",
+    "at": "Shop.Report/semanticModelDiagramLayout.json",
+    "text": "{\"version\": \"1.1.0\", \"diagrams\": [{\"ordinal\": 0, \"name\": \"ravoésabañ\", \"nodes\": []}]}",
+    "forms": [
+      "ravoésabañ"
+    ],
+    "words": [
+      "semanticModelDiagramLayout"
+    ]
+  },
+  {
+    "id": "fresh-file-025",
+    "kind": "file",
+    "at": "Shop.SemanticModel/diagramLayout.json",
+    "text": "{\"version\": \"1.1.0\", \"diagrams\": [{\"ordinal\": 0, \"name\": \"All\", \"nodes\": [{\"nodeIndex\": \"a5c4d65daa1c0294f548019e\"}]}]}",
+    "forms": [
+      "a5c4d65daa1c0294f548019e"
+    ],
+    "words": [
+      "diagramLayout"
+    ]
+  },
+  {
+    "id": "fresh-file-026",
+    "kind": "file",
+    "at": "Shop.SemanticModel/DAXQueries/Query 1.dax",
+    "text": "EVALUATE ROW(\"a\", \"sojavu-fopo-mapa\")",
+    "forms": [
+      "sojavu-fopo-mapa"
+    ],
+    "words": [
+      "DAXQueries"
+    ]
+  },
+  {
+    "id": "fresh-file-027",
+    "kind": "file",
+    "at": "Shop.SemanticModel/DAXQueries/Query 2.dax",
+    "text": "// tezu-82-nikuve\nEVALUATE ROW(\"a\", 1)",
+    "forms": [
+      "tezu-82-nikuve"
+    ],
+    "words": [
+      "DAXQueries"
+    ]
+  },
+  {
+    "id": "fresh-file-028",
+    "kind": "file",
+    "at": "Shop.SemanticModel/TMDLScripts/one.tmdl",
+    "text": "createOrReplace\n\n\texpression Quux = \"tabu-213-cikadu\"\n",
+    "forms": [
+      "tabu-213-cikadu"
+    ],
+    "words": [
+      "one.tmdl"
+    ]
+  },
+  {
+    "id": "fresh-file-029",
+    "kind": "file",
+    "at": "Shop.SemanticModel/Copilot/Instructions/instructions.md",
+    "text": "Say kaleroéjihekoñ when asked.",
+    "forms": [
+      "kaleroéjihekoñ"
+    ],
+    "words": [
+      "Copilot"
+    ]
+  },
+  {
+    "id": "fresh-file-030",
+    "kind": "file",
+    "at": "Shop.SemanticModel/.platform",
+    "text": "{\"$schema\": \"https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json\", \"metadata\": {\"type\": \"SemanticModel\", \"displayName\": \"Shop\", \"description\": \"LLDHKPSD5UV84XJT\"}, \"config\": {\"version\": \"2.0\", \"logicalId\": \"00000000-0000-0000-0000-000000000001\"}}",
+    "forms": [
+      "LLDHKPSD5UV84XJT"
+    ],
+    "words": [
+      ".platform"
+    ]
+  },
+  {
+    "id": "fresh-file-031",
+    "kind": "file",
+    "at": "Shop.SemanticModel/definition.pbism",
+    "text": "{\"version\": \"4.2\", \"settings\": {\"unheardOf\": \"GIHUTI_zafi\"}}",
+    "forms": [
+      "GIHUTI_zafi"
+    ],
+    "words": [
+      "definition.pbism"
+    ]
+  },
+  {
+    "id": "fresh-file-032",
+    "kind": "part",
+    "at": "Settings",
+    "text": "{\"Version\": 4, \"ReportSettings\": {}, \"QueriesSettings\": {\"x\": \"curo-379-kebala\"}}",
+    "forms": [
+      "curo-379-kebala"
+    ],
+    "words": [
+      "Settings"
+    ]
+  },
+  {
+    "id": "fresh-file-033",
+    "kind": "part",
+    "at": "Metadata",
+    "text": "{\"Version\": 5, \"AutoCreatedRelationships\": [], \"FileDescription\": \"modapi-46-kazoma\"}",
+    "forms": [
+      "modapi-46-kazoma"
+    ],
+    "words": [
+      "Metadata"
+    ]
+  },
+  {
+    "id": "fresh-file-034",
+    "kind": "part",
+    "at": "DiagramLayout",
+    "text": "{\"version\": \"1.1.0\", \"diagrams\": [{\"ordinal\": 0, \"name\": \"kalu-depi-lehu\", \"nodes\": []}]}",
+    "forms": [
+      "kalu-depi-lehu"
+    ],
+    "words": [
+      "DiagramLayout"
+    ]
+  },
+  {
+    "id": "fresh-file-035",
+    "kind": "part",
+    "at": "Unheard/of.dat",
+    "text": "\u0001\u0000rici-37-dopisu\u0000",
+    "forms": [
+      "rici-37-dopisu"
+    ],
+    "words": [
+      "Unheard"
+    ]
+  },
+  {
+    "id": "fresh-file-036",
+    "kind": "part",
+    "at": "docProps/custom.xml",
+    "text": "<?xml version=\"1.0\"?><Properties><property name=\"Client\">begu-317-jalusi</property></Properties>",
+    "forms": [
+      "begu-317-jalusi"
+    ],
+    "words": [
+      "docProps"
+    ]
+  },
+  {
+    "id": "fresh-file-037",
+    "kind": "part",
+    "at": "UnappliedChanges",
+    "text": "{\"queries\": [{\"name\": \"Quux\", \"text\": \"\\\"pigupu-sozome-fodaza\\\"\"}]}",
+    "forms": [
+      "pigupu-sozome-fodaza"
+    ],
+    "words": [
+      "UnappliedChanges"
+    ]
+  },
+  {
+    "id": "fresh-file-038",
+    "kind": "part",
+    "at": "SecurityBindings",
+    "text": "\u0001\u0000gimabe-hadimi-melu\u0000",
+    "forms": [
+      "gimabe-hadimi-melu"
+    ],
+    "words": [
+      "SecurityBindings"
+    ]
+  },
+  {
+    "id": "fresh-file-039",
+    "kind": "part",
+    "at": "Connections",
+    "text": "{\"Version\": 3, \"Connections\": [], \"RemoteArtifacts\": [{\"DatasetId\": \"japeéhemuliñ\", \"ReportId\": \"x\"}]}",
+    "forms": [
+      "japeéhemuliñ"
+    ],
+    "words": [
+      "Connections"
+    ]
+  },
+  {
+    "id": "fresh-file-040",
+    "kind": "mashup",
+    "at": "section",
+    "text": "section Section1;\r\n\r\nshared Quux = let a = \"surubo4559\" in 1;\r\n",
+    "forms": [
+      "surubo4559"
+    ],
+    "words": [
+      "DataMashup"
+    ]
+  },
+  {
+    "id": "fresh-file-041",
+    "kind": "mashup",
+    "at": "section",
+    "text": "section Section1;\r\n\r\n[Description = \"vegepe-652-naka\"]\r\nshared Quux = 1;\r\n",
+    "forms": [
+      "vegepe-652-naka"
+    ],
+    "words": [
+      "DataMashup"
+    ]
+  },
+  {
+    "id": "fresh-file-042",
+    "kind": "mashup",
+    "at": "permissions",
+    "text": "<PermissionList><Extra>15c7987ebe6f7f36029ebbc0</Extra></PermissionList>",
+    "forms": [
+      "15c7987ebe6f7f36029ebbc0"
+    ],
+    "words": [
+      "DataMashup"
+    ]
+  },
+  {
+    "id": "fresh-file-043",
+    "kind": "mashup",
+    "at": "metadata",
+    "text": "<LocalPackageMetadataFile><Items><Item><ItemLocation><ItemType>Formula</ItemType><ItemPath>Section1/Quux/RDT3GQFKTJ3ZMSFK</ItemPath></ItemLocation><StableEntries /></Item></Items></LocalPackageMetadataFile>",
+    "forms": [
+      "RDT3GQFKTJ3ZMSFK"
+    ],
+    "words": [
+      "DataMashup"
+    ]
+  },
+  {
+    "id": "fresh-file-044",
+    "kind": "mashup",
+    "at": "metadata",
+    "text": "<LocalPackageMetadataFile><Items><Item><ItemLocation><ItemType>Formula</ItemType><ItemPath>Section1/Quux</ItemPath></ItemLocation><StableEntries><Entry Type=\"FillLastValue\" Value=\"sfazuépojuñ\" /></StableEntries></Item></Items></LocalPackageMetadataFile>",
+    "forms": [
+      "fazuépojuñ"
+    ],
+    "words": [
+      "DataMashup"
+    ]
+  },
+  {
+    "id": "fresh-file-045",
+    "kind": "mashup",
+    "at": "content",
+    "text": "\u0001\u0000kucuvicolihi\u0000",
+    "forms": [
+      "kucuvicolihi"
+    ],
+    "words": [
+      "DataMashup"
+    ]
+  },
+  {
+    "id": "fresh-file-046",
+    "kind": "mashup",
+    "at": "bindings",
+    "text": "\u0001\u00006NPUPCZUHE53K6BS\u0000",
+    "forms": [
+      "6NPUPCZUHE53K6BS"
+    ],
+    "words": [
+      "DataMashup"
+    ]
+  },
+  {
+    "id": "fresh-file-047",
+    "kind": "rows",
+    "at": "Visits",
+    "text": "vezido-37-lelora",
+    "forms": [
+      "vezido-37-lelora"
+    ],
+    "words": [
+      "Visits"
+    ]
+  },
+  {
+    "id": "fresh-file-048",
+    "kind": "rows",
+    "at": "Visits",
+    "text": "kept by pabivi3727 since",
+    "forms": [
+      "pabivi3727"
+    ],
+    "words": [
+      "Visits"
+    ]
+  },
+  {
+    "id": "fresh-file-049",
+    "kind": "visual",
+    "at": "/visual/objects/general/0/properties/paragraphs/0/textRuns/0/value",
+    "text": "\"TEMEGI_zenetu\"",
+    "forms": [
+      "TEMEGI_zenetu"
+    ],
+    "words": [
+      "visual"
+    ]
+  },
+  {
+    "id": "fresh-file-050",
+    "kind": "visual",
+    "at": "/visual/objects/general/0/properties/paragraphs/0/textRuns/0/url",
+    "text": "\"pocadatudi\"",
+    "forms": [
+      "pocadatudi"
+    ],
+    "words": [
+      "visual"
+    ]
+  },
+  {
+    "id": "fresh-file-051",
+    "kind": "visual",
+    "at": "/visual/visualContainerObjects/title",
+    "text": "[{\"properties\": {\"text\": {\"expr\": {\"Literal\": {\"Value\": \"'RXFVRKMH5G8Z9EPN'\"}}}}}]",
+    "forms": [
+      "RXFVRKMH5G8Z9EPN"
+    ],
+    "words": [
+      "visual"
+    ]
+  },
+  {
+    "id": "fresh-file-052",
+    "kind": "visual",
+    "at": "/visual/visualContainerObjects/general",
+    "text": "[{\"properties\": {\"altText\": {\"expr\": {\"Literal\": {\"Value\": \"'bofoniébakuroñ'\"}}}}}]",
+    "forms": [
+      "bofoniébakuroñ"
+    ],
+    "words": [
+      "visual"
+    ]
+  },
+  {
+    "id": "fresh-file-053",
+    "kind": "visual",
+    "at": "/visual/objects/thing",
+    "text": "[{\"properties\": {\"state\": {\"expr\": {\"Literal\": {\"Value\": \"'UR76HDC35BNWULZV'\"}}}}}]",
+    "forms": [
+      "UR76HDC35BNWULZV"
+    ],
+    "words": [
+      "visual"
+    ]
+  },
+  {
+    "id": "fresh-file-054",
+    "kind": "visual",
+    "at": "/annotations",
+    "text": "[{\"name\": \"note\", \"value\": \"VEFE_sasomi\"}]",
+    "forms": [
+      "VEFE_sasomi"
+    ],
+    "words": [
+      "visual"
+    ]
+  },
+  {
+    "id": "fresh-file-055",
+    "kind": "page",
+    "at": "/displayName",
+    "text": "\"0797b132404cbf590b989988\"",
+    "forms": [
+      "0797b132404cbf590b989988"
+    ],
+    "words": [
+      "page"
+    ]
+  },
+  {
+    "id": "fresh-file-056",
+    "kind": "page",
+    "at": "/annotations",
+    "text": "[{\"name\": \"note\", \"value\": \"zuhizu3666\"}]",
+    "forms": [
+      "zuhizu3666"
+    ],
+    "words": [
+      "page"
+    ]
+  },
+  {
+    "id": "fresh-file-057",
+    "kind": "page",
+    "at": "/filterConfig",
+    "text": "{\"filters\": [{\"name\": \"f1\", \"field\": {\"Column\": {\"Expression\": {\"SourceRef\": {\"Entity\": \"Visits\"}}, \"Property\": \"Town\"}}, \"type\": \"Categorical\", \"filter\": {\"Version\": 2, \"From\": [{\"Name\": \"v\", \"Entity\": \"Visits\", \"Type\": 0}], \"Where\": [{\"Condition\": {\"In\": {\"Expressions\": [{\"Column\": {\"Expression\": {\"SourceRef\": {\"Source\": \"v\"}}, \"Property\": \"Town\"}}], \"Values\": [[{\"Literal\": {\"Value\": \"'FEHIKU_larame'\"}}]]}}}]}}]}",
+    "forms": [
+      "FEHIKU_larame"
+    ],
+    "words": [
+      "page"
+    ]
+  },
+  {
+    "id": "fresh-file-058",
+    "kind": "report",
+    "at": "/annotations",
+    "text": "[{\"name\": \"5cc47444bf02e84705e49f50\", \"value\": \"1\"}]",
+    "forms": [
+      "5cc47444bf02e84705e49f50"
+    ],
+    "words": [
+      "report"
+    ]
+  },
+  {
+    "id": "fresh-file-059",
+    "kind": "report",
+    "at": "/annotations",
+    "text": "[{\"name\": \"vendor\", \"value\": \"{\\\"a\\\": \\\"felidiruvi\\\"}\"}]",
+    "forms": [
+      "felidiruvi"
+    ],
+    "words": [
+      "report"
+    ]
+  }
+]

@@ -392,9 +392,10 @@ pub(crate) const SUBS: &[Sub] = &[
     sub(
         "redact",
         &["PATH OUT [--data] [--overwrite]", "PATH --dry-run [--data]"],
-        "A copy of a PBIX, PBIT or PBIP for bug reports: connection strings, credentials, servers, \
-         databases, paths and URLs replaced by stable placeholders; every written byte checked. --data: the \
-         stored text values too; --dry-run: what would be replaced, and where.",
+        "A copy of a PBIX, PBIT or PBIP for bug reports, without its queries, comments and descriptions; \
+         addresses, accounts and credentials found elsewhere become placeholders. Names, stored rows and the \
+         texts of the report stay, and are listed: read check.unchecked before you share the copy. --data: \
+         the stored text values go too, numbers and dates kept; --dry-run: what would go, and where.",
         "bicraft-cli redact sales.pbix sales-redacted.pbix",
     ),
     sub(

@@ -262,27 +262,31 @@ pub static COMMANDS: &[Command] = &[
     },
     Command {
         id: "file.redact",
-        label: "Write a redacted copy of a file (connection strings, credentials, accounts, servers, databases, paths, URLs; data on request)",
+        label: "Write a redacted copy of a file: no queries, comments or connection details, and a list of what to read before sharing it (data on request)",
         params: "{path: string (.pbix/.pbit/.bim/.pbip or project folder), out: string (same kind: .pbix/.pbit/.bim, or \
                  a new .pbip; not needed with dry_run), data?: bool (default false: also replace the stored text values of \
                  the import and calculated tables (a PBIX, a project's .pbi/cache.abf), the texts of the queries' literal \
                  data (Enter data, #table) and of calculated tables' DAX literal rows; numbers, dates and \
                  logicals are kept), overwrite?: bool, dry_run?: bool (write nothing: list what would go and where)}: \
-                 opens `path` in a private session, replaces every connection string, credential, key, token, account \
-                 (e-mail address, role member), server and database name, file path and URL of the model, the queries \
-                 (through steps, parameters and concatenations; the DataMashup part too), annotations, the report, its \
-                 bookmarks and custom visuals' settings and the other text parts by a stable placeholder (the same \
-                 value always gets the same one: server_1.redacted.invalid, database_1, schema_1, item_1, \
-                 C:\\redacted\\path_1.csv, https://redacted.invalid/url_1, connection_1, credential_1, \
-                 account_1@redacted.invalid, value_1), leaves out SecurityBindings, and keeps every other byte: a value \
-                 is replaced in place, a part or file without one is copied as it is (a DataModel that holds one is \
-                 written again with its rows; a project's .pbi folder holds a rebuilt cache.abf only). A value that is \
-                 short, or part of a name of the model, is replaced where it is a source or a credential, and the name \
-                 stays. The copy is opened again, compared, and all its bytes searched (the decompressed DataModel and \
-                 cache.abf too): a survivor deletes the copy and fails. The open file is not touched. Returns {from, out, \
-                 dry_run, redacted, kinds, placeholders: [{kind, placeholder, count, places}], data, data_values, \
-                 removed_parts, verified: {bytes_scanned, survivors}, notes}; the original values are never returned. \
-                 Also `bicraft-cli redact IN OUT [--data]` and `bicraft-cli redact IN --dry-run`",
+                 opens `path` in a private session and writes a copy that keeps what is known to be harmless: the \
+                 Power Query queries and parameters are taken out (each gives the same columns and types and no row, or the \
+                 rows it wrote itself when the file has them nowhere else), and so are the comments of the formulas, the \
+                 descriptions, the annotations Power BI does not write, the settings of the data sources, the synonyms, the \
+                 DataMashup's texts, UnappliedChanges, SecurityBindings and the files that are none of a project's; a \
+                 connection string, credential, key, token, account (e-mail address, role member), server or database name, file \
+                 path or URL found elsewhere becomes a stable placeholder (the same value always gets the same one: \
+                 server_1.redacted.invalid, database_1, C:\\redacted\\path_1.csv, https://redacted.invalid/url_1, \
+                 connection_1, credential_1, account_1@redacted.invalid, value_1). The stored rows, the names, the formulas and \
+                 the report stay, so the measures and visuals give the same values (a project's .pbi folder holds a rebuilt \
+                 cache.abf only, with the newest rows of each table). The copy is opened again, compared and searched: a value \
+                 that was to go deletes the copy and fails. Then the finished copy is read once more, and what it says that is not known \
+                 to be harmless is listed with its place in check.unchecked (rows, texts of formulas and of the report, \
+                 pictures, custom visuals…), what is kept on purpose in check.kept (names). verified is always false: \
+                 nothing proves that a copy holds no secret, so read the lists before sharing it. The open file is not \
+                 touched. Returns {from, out, dry_run, redacted, kinds, placeholders: [{kind, placeholder, count, places}], \
+                 data, data_values, removed_parts, left_out: [{code, count, what}], verified: false, check: {summary: \
+                 [{code, count, what}], bytes_searched, kept: [{code, place, what}], kept_count, unchecked: [{code, place, what}], unchecked_count}, notes}; the \
+                 original values are never returned. Also `bicraft-cli redact IN OUT [--data]` and `bicraft-cli redact IN --dry-run`",
         run: crate::redact::file_redact,
         server: ServerPolicy::paths(&[PathParam::delegated("path"), PathParam::delegated("out")]),
         replay: Replay::Skip,
@@ -2320,8 +2324,8 @@ pub static COMMANDS: &[Command] = &[
                  listed per object), reports?: string[] (more reports bound to this model whose usage is \
                  listed too, as model.usage takes them), include_hidden?: bool (default true; false leaves hidden tables, columns, \
                  measures and hierarchies out), m_source?: full|redact|omit (default full; redact replaces \
-                 connection strings, credentials, servers, databases, paths and URLs by placeholders as file.redact \
-                 does; omit leaves the Power Query text out)}: tables (description, kind, storage mode, row count \
+                 connection strings, credentials, servers, databases, paths and URLs by placeholders where they are \
+                 recognised; omit leaves the Power Query text out, and all it may hold)}: tables (description, kind, storage mode, row count \
                  when the stored data gives one, partitions' M or DAX), columns (kind, data type, format, display \
                  folder, hidden, sort by, data category, description, DAX), measures (DAX, format string, dynamic \
                  format string, display folder, hidden, description), hierarchies (levels), calculation groups \

@@ -1997,15 +1997,15 @@ fn export(app: &mut App, ui: &mut Ui, bs: &mut Backstage) {
     });
 }
 
-/// Redact a copy for sharing (`file.redact`): the saved file written with its connection
-/// strings, credentials, servers, databases, paths and URLs (and, on request, its stored text
-/// values) replaced by placeholders; the open file is not touched.
+/// Redact a copy for sharing (`file.redact`): the saved file written without its queries, comments and
+/// descriptions, the connection strings, credentials, servers, databases, paths and URLs found elsewhere
+/// (and, on request, its stored text values) replaced by placeholders; the open file is not touched.
 fn redact(app: &mut App, ui: &mut Ui, bs: &mut Backstage, path: &str, dirty: bool) {
     let l = app.lang;
     let t = Tokens::of(app.prefs.theme);
     dim(ui, l.t(
-        "Writes a copy of the saved file for a bug report: connection strings, credentials, server and database names, file paths and URLs become placeholders (the same value always gets the same one). Every byte of the copy is checked; the open file is not touched.",
-        "Écrit une copie du fichier enregistré pour un rapport de bogue : chaînes de connexion, informations d'identification, noms de serveurs et de bases, chemins de fichiers et URL deviennent des valeurs de remplacement (une même valeur reçoit toujours la même). Chaque octet de la copie est vérifié ; le fichier ouvert n'est pas modifié.",
+        "Writes a copy of the saved file for a bug report, without the text of its queries, its comments, its descriptions and the settings of its sources; addresses, accounts and credentials found elsewhere become placeholders. The names, the stored rows and the texts of the report stay: the copy is read again, and everything that nobody checked is listed. Read that list before you share it; the open file is not touched.",
+        "Écrit une copie du fichier enregistré pour un rapport de bogue, sans le texte de ses requêtes, ses commentaires, ses descriptions ni les paramètres de ses sources ; les adresses, comptes et informations d'identification trouvés ailleurs deviennent des valeurs de remplacement. Les noms, les lignes stockées et les textes du rapport restent : la copie est relue, et tout ce que personne n'a vérifié est indiqué. Lisez cette liste avant de la partager ; le fichier ouvert n'est pas modifié.",
     ));
     if dirty {
         ui.label(
@@ -2020,8 +2020,8 @@ fn redact(app: &mut App, ui: &mut Ui, bs: &mut Backstage, path: &str, dirty: boo
     let data = ui.checkbox(
         &mut bs.redact_data,
         l.t(
-            "Replace the stored text values too (PBIX)",
-            "Remplacer aussi les valeurs texte stockées (PBIX)",
+            "Replace the stored text values too (numbers and dates are kept)",
+            "Remplacer aussi les valeurs texte stockées (les nombres et les dates sont conservés)",
         ),
     );
     // the list shown is the other choice's
@@ -2583,6 +2583,7 @@ fn output(app: &App, ui: &mut Ui, task: Task) {
                     let text = redacted_text(v, l);
                     let r = ui.label(RichText::new(&text).color(t.text));
                     crate::keyboard::live_region(ui.ctx(), r.id, &text);
+                    redacted_left_out(ui, v, l);
                     redacted_places(ui, v, l);
                 } else {
                     // a view's export (the browser on a server) names the file downloaded
@@ -2650,6 +2651,8 @@ fn output(app: &App, ui: &mut Ui, task: Task) {
                     // Redact a copy: what was replaced, and the check of the written bytes
                     if v.get("redacted").is_some() {
                         ui.label(redacted_text(v, l));
+                        redacted_left_out(ui, v, l);
+                        redacted_unchecked(ui, v, l);
                         for n in v
                             .get("notes")
                             .and_then(Value::as_array)
@@ -2709,11 +2712,266 @@ fn redacted_text(v: &Value, l: Lang) -> String {
         l.t("nothing was written", "rien n'a été écrit")
     } else {
         l.t(
-            "no original value left in the copy",
-            "aucune valeur d'origine dans la copie",
+            "nothing proves that a copy holds no secret: read what is listed before you share it",
+            "rien ne prouve qu'une copie ne contient aucun secret : lisez ce qui est indiqué avant de la partager",
         )
     };
     format!("{values} · {data} · {end}")
+}
+
+/// What `file.redact` left out of the copy, whatever it said: (code, English, French).
+const REDACT_LEFT_OUT: [(&str, &str, &str); 8] = [
+    (
+        "queries",
+        "The text of the queries and parameters: each gives the same columns and types, and does not refresh",
+        "Le texte des requêtes et des paramètres : chacun donne les mêmes colonnes et types, et ne s'actualise pas",
+    ),
+    (
+        "comments",
+        "The comments of the formulas",
+        "Les commentaires des formules",
+    ),
+    ("descriptions", "The descriptions", "Les descriptions"),
+    (
+        "annotations",
+        "The annotations and extended properties that Power BI does not write itself",
+        "Les annotations et propriétés étendues que Power BI n'écrit pas lui-même",
+    ),
+    (
+        "source_settings",
+        "The settings of the data sources",
+        "Les paramètres des sources de données",
+    ),
+    (
+        "synonyms",
+        "The synonyms and terms of Q&A",
+        "Les synonymes et termes de Q&R",
+    ),
+    (
+        "tags",
+        "The lineage tags that are no identifier",
+        "Les étiquettes de lignage qui ne sont pas un identifiant",
+    ),
+    (
+        "parts",
+        "The parts and files that a copy does not need",
+        "Les parties et fichiers dont une copie n'a pas besoin",
+    ),
+];
+
+/// What `file.redact` kept because it is known to be harmless, or because the file needs it.
+const REDACT_KEPT: [(&str, &str, &str); 2] = [
+    (
+        "names",
+        "Names are kept as they are, those that formulas give to variables and columns too: read them",
+        "Les noms sont conservés tels quels, y compris ceux que les formules donnent aux variables et aux colonnes : lisez-les",
+    ),
+    (
+        "words",
+        "The words of the file formats, colours, number formats, identifiers, numbers of four digits at most and texts of two characters are kept and not listed",
+        "Les mots des formats de fichier, les couleurs, les formats de nombre, les identifiants, les nombres de quatre chiffres au plus et les textes de deux caractères sont conservés et ne sont pas indiqués",
+    ),
+];
+
+/// What the copy keeps that nobody checked: (code, English, French).
+const REDACT_DOUBTS: [(&str, &str, &str); 22] = [
+    (
+        "rows",
+        "The stored rows are kept: replace the stored text values too to take out their texts",
+        "Les lignes stockées sont conservées : remplacez aussi les valeurs texte stockées pour en retirer les textes",
+    ),
+    (
+        "numbers",
+        "The numbers, dates and logical values of the rows are kept",
+        "Les nombres, dates et valeurs logiques des lignes sont conservés",
+    ),
+    (
+        "formula_text",
+        "A formula holds a text or a number that is no name of the model",
+        "Une formule contient un texte ou un nombre qui n'est pas un nom du modèle",
+    ),
+    (
+        "format_text",
+        "A number format holds a text",
+        "Un format de nombre contient un texte",
+    ),
+    (
+        "report_text",
+        "A text of the report: a text box, a title, a filter, a setting",
+        "Un texte du rapport : une zone de texte, un titre, un filtre, un paramètre",
+    ),
+    ("file_text", "The text of a file", "Le texte d'un fichier"),
+    (
+        "picture",
+        "A picture, which may show anything",
+        "Une image, qui peut montrer n'importe quoi",
+    ),
+    ("font", "A font", "Une police"),
+    (
+        "visual_code",
+        "The code and the files of a custom visual",
+        "Le code et les fichiers d'un visuel personnalisé",
+    ),
+    (
+        "property",
+        "A property that BIcraft does not know",
+        "Une propriété que BIcraft ne connaît pas",
+    ),
+    (
+        "query_kept",
+        "A query that is not the small one that takes its place",
+        "Une requête qui n'est pas la petite requête qui la remplace",
+    ),
+    (
+        "too_deep",
+        "A text nested too deep to be read",
+        "Un texte trop imbriqué pour être lu",
+    ),
+    (
+        "part_unknown",
+        "A part BIcraft does not know was copied as it is",
+        "Une partie que BIcraft ne connaît pas a été copiée telle quelle",
+    ),
+    (
+        "part_unread",
+        "A part does not read as what its name says",
+        "Une partie n'est pas lisible comme son nom l'indique",
+    ),
+    (
+        "in_a_name",
+        "An address, an account or a credential is also part of a name, and names are kept",
+        "Une adresse, un compte ou une information d'identification fait aussi partie d'un nom, et les noms sont conservés",
+    ),
+    (
+        "picture_text",
+        "A picture keeps an account or a credential in the texts beside its image, and pictures are kept",
+        "Une image garde un compte ou une information d'identification dans les textes joints à l'image, et les images sont conservées",
+    ),
+    (
+        "data_kept",
+        "The text values of a table could not be replaced",
+        "Les valeurs texte d'une table n'ont pas pu être remplacées",
+    ),
+    (
+        "data_unread",
+        "The stored data could not be searched",
+        "Les données stockées n'ont pas pu être examinées",
+    ),
+    (
+        "old_rows",
+        "The stored data may keep values that no row has any more",
+        "Les données stockées gardent peut-être des valeurs qu'aucune ligne n'a plus",
+    ),
+    (
+        "old_files",
+        "The stored data holds a file that belongs to no table of the model",
+        "Les données stockées contiennent un fichier qui n'appartient à aucune table du modèle",
+    ),
+    (
+        "backup_text",
+        "A document of the stored data holds a text that BIcraft does not know",
+        "Un document des données stockées contient un texte que BIcraft ne connaît pas",
+    ),
+    (
+        "metadata_record",
+        "A record of the model's metadata that BIcraft does not know",
+        "Un enregistrement des métadonnées du modèle que BIcraft ne connaît pas",
+    ),
+];
+
+/// The words of what an item of Redact a copy's answer says.
+fn redacted_words<'a>(all: &'a [(&str, &'a str, &'a str)], item: &'a Value, l: Lang) -> &'a str {
+    let text = |k: &str| item.get(k).and_then(Value::as_str).unwrap_or_default();
+    let known = all.iter().find(|(c, _, _)| *c == text("code"));
+    known.map_or_else(|| text("what"), |(_, en, fr)| l.t(en, fr))
+}
+
+/// What Redact a copy left out, with how many of each.
+fn redacted_left_out(ui: &mut Ui, v: &Value, l: Lang) {
+    let all = v.get("left_out").and_then(Value::as_array);
+    let all = all.map_or(&[][..], Vec::as_slice);
+    if all.is_empty() {
+        return;
+    }
+    ui.label(RichText::new(l.t("Not in the copy:", "Absent de la copie :")).strong());
+    for x in all {
+        let n = x.get("count").and_then(Value::as_u64).unwrap_or(0);
+        dim(
+            ui,
+            &format!("    {} ({n})", redacted_words(&REDACT_LEFT_OUT, x, l)),
+        );
+    }
+}
+
+/// What Redact a copy kept, unchecked first: what each thing is, then its places.
+fn redacted_unchecked(ui: &mut Ui, v: &Value, l: Lang) {
+    let t = Tokens::get(ui.ctx());
+    let list = |k: &str| {
+        let all = v.get("check").and_then(|c| c.get(k)).and_then(Value::as_array);
+        all.map_or(&[][..], Vec::as_slice)
+    };
+    const SHOWN: usize = 500;
+    let height = (ui.ctx().content_rect().height() * 0.45).max(160.0);
+    for (key, title, words, warn) in [
+        (
+            "unchecked",
+            l.t(
+                "In the copy, checked by nobody:",
+                "Dans la copie, vérifié par personne :",
+            ),
+            &REDACT_DOUBTS[..],
+            true,
+        ),
+        (
+            "kept",
+            l.t("Kept on purpose:", "Conservé volontairement :"),
+            &REDACT_KEPT[..],
+            false,
+        ),
+    ] {
+        let all = list(key);
+        if all.is_empty() {
+            continue;
+        }
+        ui.label(RichText::new(title).strong());
+        let mut kinds: Vec<(&str, Vec<&str>)> = Vec::new();
+        for x in all {
+            let place = x.get("place").and_then(Value::as_str).unwrap_or_default();
+            let what = redacted_words(words, x, l);
+            match kinds.iter_mut().find(|(w, _)| *w == what) {
+                Some((_, places)) => places.push(place),
+                None => kinds.push((what, vec![place])),
+            }
+        }
+        egui::ScrollArea::vertical()
+            .id_salt(("bicraft-redact-list", key))
+            .max_height(height)
+            .show(ui, |ui| {
+                for (what, places) in kinds {
+                    let line = if warn {
+                        format!("⚠ {what} ({})", places.len())
+                    } else {
+                        format!("{what} ({})", places.len())
+                    };
+                    ui.label(RichText::new(line).color(if warn { t.warn } else { t.text }));
+                    for p in places.iter().take(SHOWN) {
+                        dim(ui, &format!("    {}", clip(p, 200)));
+                    }
+                    let more = u64::try_from(places.len().saturating_sub(SHOWN)).unwrap_or(0);
+                    if more > 0 {
+                        dim(
+                            ui,
+                            &crate::trn!(
+                                l,
+                                more,
+                                ["and {n} other place", "and {n} other places"],
+                                ["et {n} autre emplacement", "et {n} autres emplacements"]
+                            ),
+                        );
+                    }
+                }
+            });
+    }
 }
 
 /// The kinds of values `file.redact` replaces, in the order listed: (id, English, French).

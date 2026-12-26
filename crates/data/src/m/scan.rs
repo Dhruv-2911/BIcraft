@@ -379,6 +379,8 @@ pub fn placed(src: &str, limits: &Limits) -> Result<Vec<Placed>, Error> {
         record: bool,
         /// The field or binding whose value is being read.
         name: Option<Rc<str>>,
+        /// The bindings of a `let`: what follows its `in` is of the frame around it.
+        bindings: bool,
     }
     let toks = tokenize(src, limits)?;
     let mut stack = vec![Frame::default()];
@@ -404,20 +406,45 @@ pub fn placed(src: &str, limits: &Limits) -> Result<Vec<Placed>, Error> {
                     call,
                     record: *p == "[",
                     name: None,
+                    bindings: false,
+                });
+            }
+            Tok::Ident(w)
+                if w == "let" && next != Some(&Tok::Punct("=")) && next != Some(&Tok::Punct("]")) =>
+            {
+                if stack.len() > limits.max_depth {
+                    return Err(Error::LimitExceeded(format!(
+                        "M nesting deeper than {}",
+                        limits.max_depth
+                    )));
+                }
+                stack.push(Frame {
+                    bindings: true,
+                    ..Frame::default()
                 });
             }
             Tok::Punct(")" | "]" | "}") => {
+                // (a `let` without its `in`)
+                while stack.last().is_some_and(|f| f.bindings) {
+                    stack.pop();
+                }
                 if stack.len() > 1 {
                     stack.pop();
                 }
             }
-            Tok::Punct("," | ";") => {
+            Tok::Punct(p @ ("," | ";")) => {
+                // (no `let` goes on past a member of a section)
+                while *p == ";" && stack.last().is_some_and(|f| f.bindings) {
+                    stack.pop();
+                }
                 if let Some(f) = stack.last_mut() {
                     f.name = None;
                 }
             }
             Tok::Ident(w) if w == "in" => {
-                if let Some(f) = stack.last_mut() {
+                if stack.last().is_some_and(|f| f.bindings) {
+                    stack.pop();
+                } else if let Some(f) = stack.last_mut() {
                     f.name = None;
                 }
             }
@@ -443,11 +470,13 @@ pub fn placed(src: &str, limits: &Limits) -> Result<Vec<Placed>, Error> {
                     continue;
                 }
                 let mut around = Vec::new();
-                for f in &stack {
+                for (k, f) in stack.iter().enumerate() {
                     if let Some(c) = &f.call {
                         around.push(Around::Call(Rc::clone(c)));
                     }
-                    if let Some(n) = &f.name {
+                    // (a binding made of others is not what holds them; a field is)
+                    let made = !f.record && stack.get(k.saturating_add(1)).is_some_and(|f| f.bindings);
+                    if let Some(n) = f.name.as_ref().filter(|_| !made) {
                         around.push(if f.record {
                             Around::Field(Rc::clone(n))
                         } else {

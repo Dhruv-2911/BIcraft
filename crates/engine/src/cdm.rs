@@ -290,6 +290,32 @@ fn references(v: &Value, unread: &mut Unread) -> HashMap<String, String> {
     out
 }
 
+/// The schemes of a partition's location that is read as an address.
+const WEB_SCHEMES: &[&str] = &[
+    "http://",
+    "https://",
+    "ftp://",
+    "sftp://",
+    "abfss://",
+    "abfs://",
+    "wasbs://",
+    "wasb://",
+    "adl://",
+    "jdbc:",
+    "file://",
+    "powerbi://",
+    "asazure://",
+    "s3://",
+    "gs://",
+];
+
+/// Whether `location` is read as an address, not as a file. What a redaction takes for one
+/// ([`crate::redact_find::is_url`]) is wider: any scheme.
+fn is_web(location: &str) -> bool {
+    let l = location.trim_start().to_ascii_lowercase();
+    crate::redact_find::is_url(location) && WEB_SCHEMES.iter().any(|s| l.starts_with(s))
+}
+
 /// The query of an entity from its partitions: each CSV file with the entity's attributes as
 /// its columns, then all of them one after the other.
 fn partitions_query(e: &Entity<'_>, culture: Option<&str>, out: &mut Imported) -> String {
@@ -331,7 +357,7 @@ fn partitions_query(e: &Entity<'_>, culture: Option<&str>, out: &mut Imported) -
             );
         }
         // a manifest's partition may be a file of its folder
-        let read = if crate::redact_find::is_url(location) {
+        let read = if is_web(location) {
             "Web.Contents"
         } else {
             "File.Contents"
@@ -464,4 +490,26 @@ pub(crate) fn definition_in(folder: &Path) -> Option<std::path::PathBuf> {
 /// `about` with nothing in it is left out of a result.
 pub(crate) fn about_json(about: &Map<String, Value>) -> Option<Value> {
     (!about.is_empty()).then(|| Value::Object(about.clone()))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// What a redaction takes for an address does not change how a partition's file is read.
+    #[test]
+    fn only_known_schemes_are_read_as_addresses() {
+        let read = |location: &str| {
+            let v = json!({"name": "M", "entities": [{"$type": "LocalEntity", "name": "E",
+                "attributes": [{"name": "A", "dataType": "string"}],
+                "partitions": [{"name": "p", "location": location}]}]});
+            let out = read_value("M", &v).unwrap();
+            out.model.tables[0].partitions[0].expression.clone().unwrap()
+        };
+        assert!(read("https://lake.example/e.csv").contains("Web.Contents(\"https://"));
+        for file in ["hdfs://lake.example/e.csv", "folder/e.csv"] {
+            let m = read(file);
+            assert!(m.contains("File.Contents(") && !m.contains("Web."), "{m}");
+        }
+    }
 }

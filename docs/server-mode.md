@@ -312,8 +312,8 @@ readers and editors alike, with nothing written into the workspace:
 | `{action: "redact", data?}` | `file.redact` of the view's saved file in a session of its own, the copy written under the server's temporary folder, read back and removed | `<file>-redacted.pbix`, `.pbit`, or `<file>-redacted.zip` (a project's folder) | refused |
 
 The model documentation lists every object, role and row filter, and a converted or redacted
-copy holds the whole model and every row (a redaction replaces connection details and, with
-`data`, stored text values, not the objects or rows), so none can be reduced to what a reader's
+copy holds the whole model and every row (a redaction leaves out the queries and connection details and
+replaces, with `data`, stored text values, not the objects or rows), so none can be reduced to what a reader's
 model roles show: a reader under model roles is refused all three, with the reason "model roles
 apply to you: …" (translated in the app), and only the PNG and the PDF, evaluated through its
 roles, are offered. A reader without model roles may already download the saved file, so a

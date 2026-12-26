@@ -191,81 +191,79 @@ expansion in a `[Content_Types].xml` are never resolved. Fuzz smoke:
 
 ## `file.redact`
 
-`file.redact {path, out, data?, overwrite?, dry_run?}` copies a PBIX, PBIT, PBIP project or
-model.bim without its secrets (`crates/engine/src/redact.rs`).
+`file.redact {path, out, data?, overwrite?, dry_run?}` writes a copy of a PBIX, PBIT, PBIP project or model.bim for a
+bug report (`crates/engine/src/redact.rs`). It does not look for secrets and keep the rest: a search knows the
+forms it was taught. **It keeps what is known to be harmless; the rest is taken out, or listed with its place.**
 
-**What is a secret.** By its place:
+**Taken out, whatever it says** (`redact_strip.rs`; `left_out: [{code, count, what}]` in the answer):
 
-- in a query (`redact_m.rs`): the arguments of data source functions (any call outside the M standard
-  library's namespaces), also through a step, a parameter (its allowed and default values too) or a
-  `&` concatenation; the text in a credential field (`Password`, `Pwd`, `ApiKey`, `Key`, `Token`,
-  `Authorization`, `User`…), at any depth of its expression, and in a step or parameter named as one;
-  the names an item access navigates to (`Source{[Name = "db"]}`, `{[Schema = "dbo", Item =
-  "Orders"]}`): a database by the record's `Kind`, the `Database` or `Catalog` field or a `Name` alone;
-  the same in the query's comments, which often keep an older version;
-- in the model, the `Connections` part and a report's `byConnection`: `connectionString`, `server`,
-  `database`, `url`, `path`, `account`, `domain`, `username`, `password`, `credential` (how it signs in is
-  kept), role members;
-- anywhere, a property, annotation or setting whose name is a credential's (`apiKey`, `accessToken`,
-  `clientSecret`, `dbPassword`…): the settings of custom visuals and their copies in bookmarks too. A
-  setting bound to a field, or that holds no text, is kept.
+- `queries`: the text of every Power Query query. A table's becomes `#table(type table [columns and types], {})`; a
+  shared one `null`; a parameter `null` with its type. The stored rows stay. A table whose rows are nowhere but in its query
+  (Enter data in a PBIT, a model.bim, a project without a cache) keeps those rows, computed, up to 200,000 cells (and, when its query needs others of the file, for 200 tables at most). The
+  query of a refresh policy, `mAttributes` and the older `query` partitions (`SELECT 1`) go the same way;
+- `comments` of DAX, in the model, the report's own measures and the DAX query files;
+- `descriptions`, in the model and the report;
+- `annotations` and extended properties, but those Power BI writes (`PBI_QueryOrder`, `PBI_FormatHint`, …) when they say
+  what it writes;
+- `source_settings`: every text of the model's data sources but their names, and the words that say how one signs in;
+- `synonyms`: the linguistic metadata of the cultures; `tags`: lineage tags that are neither a GUID nor a name;
+- `parts`: `SecurityBindings`, `UnappliedChanges`, and in a project the script tabs and the files that are none of its own
+  (a `.bak`, a hidden folder, the model in its other form), named in `removed_parts`.
 
-By what it looks like (`redact_find.rs`), in every string of the model, the report and the package's
-text parts, and in JSON kept inside a string: URLs and absolute paths (`C:\…`, `\\server\…`, `/a/b`),
-also inside a sentence; connection strings; e-mail addresses and sign-in names; `password=…`,
-`"token": "…"` pairs; JSON web tokens, private keys and the shapes of well-known services' keys.
+The **`DataMashup`** part ([pbix-package.md](pbix-package.md#mashup-datamashup-and-unappliedchanges)) is written anew: the
+queries that the copy's model has, no permission, no metadata, its permission bindings (sealed for the machine that wrote them) zeroed. One that does not read fails the command.
+The model's own text (TMDL, TMSL) is written again whole, so nothing that the model does not carry is copied.
 
-**Placeholders**, numbered in the order found, the same value always the same one:
-`server_N.redacted.invalid`, `database_N`, `C:\redacted\path_N.ext` (the extension kept),
-`https://redacted.invalid/url_N`, `connection_N`, `credential_N`, `account_N@redacted.invalid`,
-`schema_N`, `item_N`, `text_N`. A value is replaced wherever it is met, except one that is shorter than 4
-characters, that names a schema or an item, that is a piece of a server's name, or that the name of
-a table, column, measure, query or role holds too: it is replaced at its places only (a table named
-like its database keeps its name), and is not searched for in the output.
+**Replaced where it is found**, in what stays (`redact_find.rs`, `redact_wide.rs`, `redact_m.rs`): the values that read as
+a secret by their place or by what they look like (URLs, paths, connection strings, e-mail addresses, `password=…`, the shapes
+of well-known keys, properties named as a credential's, role members), those of the queries too, become placeholders,
+the same value always the same one: `server_N.redacted.invalid`, `database_N`, `C:\redacted\path_N.ext`,
+`https://redacted.invalid/url_N`, `connection_N`, `credential_N`, `account_N@redacted.invalid`, `text_N`. This makes the lists
+below shorter; nothing rests on it. A value shorter than 4 characters, or that a name of the model holds too, is replaced at its places only.
+In the report's files every other byte is kept (`redact_patch.rs`).
 
-**Every other byte is kept.** JSON parts are patched string by string (`redact_patch.rs`): spacing,
-escapes, order and numbers stay. A TMDL file is patched line by line, its expressions in place. A part
-or file without a secret is copied as it is. Exceptions: `SecurityBindings` is left out (it seals the
-parts of the last save), a `DataModel` that holds a secret is written again with its stored rows (a table
-whose query was redacted is not run again), and a model text whose patched form does not read as the
-redacted model is written whole by BIcraft's writer, which a note says. A project's `.pbi` folder
-holds only `cache.abf`, rebuilt (when that fails the copy has no cache and a note says why): its other
-files are the machine's. The code of custom visuals is copied as it is. A project copy may have another
-name: the `.pbip`, `definition.pbir` and `.platform` files follow.
+**A project's rows** (`redact_rows.rs`) are the newest known of each table: those of BIcraft's last refresh
+(`.pbi/bicraft-data.bin`) when they are newer than `cache.abf`, else the cache's. A table whose query changed since
+that refresh is written without rows, and so named: the cache's are older and may hold rows deleted since. When a
+calculated table or column cannot be computed over the newest rows, the copy has no data at all. What the metadata database of
+a `DataModel` keeps of deleted rows is zeroed, a table whose dictionary holds texts of no row is written again, and the folder of the
+machine that saved the file, which the backup's log says before the name of each stored file ([abf.md](abf.md)), gives way to another of
+the same length (`C:\redacted\xxx…`).
 
-**`DataMashup`** ([pbix-package.md](pbix-package.md#mashup-datamashup-and-unappliedchanges)): its
-section documents are read as queries, its permissions, metadata and other text parts as text; its
-permission bindings are kept, so Desktop may not trust the copy's permissions (untested). One that does
-not read fails the command.
-
-**With `data`**, the stored text values of import and calculated tables become `value_N`, and so do the
-texts of the queries' literal data (Enter data's compressed JSON rows, inflated and written again;
-`#table` rows), the text literals inside braces of calculated tables' DAX (`DATATABLE` rows, `{…}`
-tables), every text literal of measures and calculated columns (but the format argument of `FORMAT`,
-which shapes the result; a comparison with a stored value still matches, while a literal the measure
-only shows, or compares with a name rather than data, changes too) and the report's literals of them.
-Numbers, dates, times and logicals are kept, also where they are stored or written as text (Enter
-data keeps every cell as text and types it in a later step): replacing them would change the column
-types and the model's results.
+**With `data`**, the stored text values of import and calculated tables become `value_N`, and so do the rows kept in a query,
+the text literals of measures, calculated columns, calculated tables' rows, roles' filters and calculation groups (but the format argument
+of `FORMAT`), and the report's literals of them. Numbers, dates, times, logicals and binary values are kept, and so are names, titles
+and pictures; numbers and dates also where they are stored as text.
 
 **The check.** The copy is opened again; it must hold the redacted model's objects and a report that
-differs from the source's by strings only. Every byte is searched (each package part, the decompressed
-`DataModel` and `cache.abf`, each part of the `DataMashup` with its ZIPs opened, UTF-8, UTF-16LE and as
-JSON spells it), and the queries again for a value at a secret's place. A survivor deletes the copy. In
-a custom visual's code only credentials are searched for.
+differs from the source's by strings only. Every byte is searched for the values replaced (each package part, the decompressed
+`DataModel` and `cache.abf`, each part of the `DataMashup`, UTF-8, UTF-16LE and as JSON spells it, the texts of the stored columns,
+decoded), and the file is collected again from nothing. A survivor deletes the copy.
 
-**`dry_run`** writes nothing and needs no `out`: the answer is the run's own, `placeholders: [{kind,
-placeholder, count, places}]`, each with up to 20 places (`model: query Orders`, `Report/Layout:
-sections.[Page 1].visualContainers.[0].config`). No answer holds an original value.
-In the app, File › Export › Redact a copy has **Show what would be replaced**, which lists them by
-kind; the copy, once written, comes with the same list. A property whose name holds a replaced value
-shows the placeholder in the place.
+**What the answer tells** (`redact_audit.rs`). The finished copy is read once more, and everything it says that is not known to be
+harmless (`redact_known.rs`) is listed. Harmless is: the words of the published schemas, of the visuals' catalog and of the model's
+format; the names of the file's own objects; colours, number and date formats, GUIDs under a name that says so; numbers of four digits at
+most; texts of two characters or without a letter or digit. `verified` is always `false`: nothing proves that a copy holds no
+secret. `check: {summary, bytes_searched, kept, kept_count, unchecked, unchecked_count}`, each item `{code, place, what}`; `summary`
+is the kinds of `unchecked` with their number, `{code, count, what}`, and both are in one order, what is most likely to tell something first (rows, formulas, texts of the report, pictures):
 
-**Native SQL** (`redact_sql.rs`): in the text of `Value.NativeQuery` and of a source's `Query` option,
-whole, in pieces or through a step, the names after `FROM`, `JOIN`, `INTO`, `UPDATE` and `EXEC` (up to
-`server.database.schema.table`, bare or quoted) are replaced as navigated names are, and where they
-qualify a column; the text's own `WITH` queries, functions, temporary tables and the system's schemas
-are kept. No dialect is parsed.
+- `kept`, on purpose: `names` (by table, and for the pages, the visuals, the files…) and `words`;
+- `unchecked`, kept and checked by nobody: `rows` or, with `data`, `numbers`, by table; `formula_text` (a text, a number of
+  more than four digits or an unknown word in DAX), `format_text`, `report_text` (by visual, page or part), `file_text`, `picture`,
+  `font`, `visual_code`, `property`, `metadata_record`, `backup_text`, `old_files` (a stored file that no table of the model has), `part_unknown`, `part_unread`, `data_kept`, `data_unread`, `old_rows`,
+  `query_kept`, `too_deep`; and `in_a_name`, `picture_text` where what is kept reads as an account or a credential.
 
-Not collected: the text literals of a native SQL text, and secrets that nothing marks as such (a password alone
-in a text box). Not tried on a file that Desktop saved.
+**What a copy loses**: the text, the steps and the shape of the queries, so a fault of Power Query itself cannot be shown with it; a
+refresh; comments, descriptions, tools' notes, Q&A synonyms; lineage tags that are no GUID. A measure over a table without stored rows is
+blank instead of unavailable. Measures and visuals give the same values as in the source.
+
+**`dry_run`** writes nothing and needs no `out`: `left_out`, and `placeholders: [{kind, placeholder, count, places}]`, each
+with up to 20 places. What the copy would keep is only listed once it is written. No answer holds an original value.
+In the app, File › Export › Redact a copy has **Show what would be replaced**; the copy, once written, comes with the lists.
+
+Not tried on a file that Desktop saved, nor opened in Desktop: whether it takes the copy's `DataMashup` and a DirectQuery table whose
+query is an empty table is not known.
+
+**A model's documentation** (`model.document {m_source: "redact"}`) keeps the shape of the queries and replaces what is recognised in them,
+native SQL included (`redact_sql.rs`: the names after `FROM`, `JOIN`, `INTO`, `UPDATE` and `EXEC`). It rests on the search alone, and what the
+search does not know stays in it; `m_source: "omit"` leaves the queries out ([G882](../gaps-open.md#g882-the-queries-of-a-models-documentation-are-searched-for-secrets-not-left-out-2026-12-26)).

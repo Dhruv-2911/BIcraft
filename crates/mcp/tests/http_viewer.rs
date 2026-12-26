@@ -1648,8 +1648,9 @@ fn the_browser_apps_redacted_copy_reaches_readers_as_a_download() {
         assert_eq!(r.status, 200, "{}", r.text());
         let res = r.json()["result"].clone();
         assert_eq!(res["name"], "shop-redacted.zip", "{res}");
-        assert_eq!(res["verified"]["survivors"], 0, "{res}");
-        assert!(res["redacted"].as_u64().unwrap() >= 3, "{res}");
+        assert_eq!(res["verified"], false, "{res}");
+        assert!(res["left_out"].to_string().contains("queries"), "{res}");
+        assert!(res["check"]["unchecked"].is_array(), "{res}");
         let shown = res.to_string();
         for s in secrets {
             assert!(!shown.contains(s), "{s} in the answer: {shown}");

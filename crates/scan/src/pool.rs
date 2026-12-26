@@ -295,22 +295,24 @@ fn worth(steps: usize) -> bool {
     steps >= super::rows_per_thread().saturating_mul(2) || awake()
 }
 
-/// The shortest of a few loops of two empty tasks, in nanoseconds, measured once per process: what
+/// Whether this thread runs a task of a loop, or the background's.
+pub(crate) fn is_inside() -> bool {
+    TEAM.with(Cell::get).is_some() || is_background()
+}
+
+/// The shortest of a few loops of two empty tasks, in nanoseconds, measured each time: what
 /// handing work to one parked worker and waiting for it costs on this machine (a few µs on
 /// Windows, ~120 µs in a WSL 2 VM). The first loop, which may start the pool, is not counted.
 pub fn wake_round_trip_ns() -> u64 {
-    static NS: OnceLock<u64> = OnceLock::new();
-    *NS.get_or_init(|| {
-        run(2, |_| {});
-        (0..8)
-            .map(|_| {
-                let t = std::time::Instant::now();
-                run(2, |_| {});
-                u64::try_from(t.elapsed().as_nanos()).unwrap_or(u64::MAX)
-            })
-            .min()
-            .unwrap_or(0)
-    })
+    run(2, |_| {});
+    (0..8)
+        .map(|_| {
+            let t = std::time::Instant::now();
+            run(2, |_| {});
+            u64::try_from(t.elapsed().as_nanos()).unwrap_or(u64::MAX)
+        })
+        .min()
+        .unwrap_or(0)
 }
 
 /// `task(i)` for every `i` in `0..n`, in parallel ([`run`]), the results in order of `i`;

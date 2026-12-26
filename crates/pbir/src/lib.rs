@@ -34,10 +34,12 @@ mod schema_files;
 #[path = "../../../testsupport/tempdir.rs"]
 mod tempdir;
 mod validate;
+mod words;
 mod write;
 
 /// The JSON Schema pattern matcher, shared with the best-practice analyzer (`RegEx.IsMatch`).
 pub use regex::Regex;
+pub use words::{vocabulary, words_of};
 
 #[derive(Debug, thiserror::Error)]
 pub enum Error {
