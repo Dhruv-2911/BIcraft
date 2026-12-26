@@ -942,6 +942,12 @@ fn redact_a_copy_runs_file_redact() {
                 "expression": "Folder.Files(\"\\\\\\\\filer-secret.example\\\\share\")"}}),
         )
         .unwrap();
+        // (a path in a formula: what is found outside the queries has its place)
+        s.execute(
+            "measure.add",
+            &json!({"table": "Files", "name": "From", "expression": "\"\\\\\\\\filer-secret.example\\\\share\""}),
+        )
+        .unwrap();
         s.execute("project.new", &json!({"dir": src, "name": "Shop"}))
             .unwrap();
     }
@@ -974,15 +980,16 @@ fn redact_a_copy_runs_file_redact() {
     assert_eq!(sent.params["dry_run"], true);
     let said = h.get_by_label_contains("1 value would be replaced");
     assert_eq!(said.accesskit_node().live(), egui::accesskit::Live::Polite);
+    h.get_by_label_contains("The text of the queries and parameters");
     h.get_by_label_contains("File paths (1)");
-    h.get_by_label_contains("model: query Files");
+    h.get_by_label_contains("model: tables");
     assert!(h.query_by_label_contains("filer-secret").is_none());
     assert!(!out.exists());
     // with another choice, the list shown is no longer the answer
-    h.get_by_label("Replace the stored text values too (PBIX)")
+    h.get_by_label("Replace the stored text values too (numbers and dates are kept)")
         .click();
     steps(&mut h, 2);
-    assert!(h.query_by_label_contains("model: query Files").is_none());
+    assert!(h.query_by_label_contains("model: tables").is_none());
     assert!(h.state().backstage.as_ref().unwrap().redact_data);
     h.get_by_label("Choose where…").click();
     steps(&mut h, 4);
@@ -990,7 +997,40 @@ fn redact_a_copy_runs_file_redact() {
     assert_eq!(sent.id, "file.redact");
     assert_eq!(sent.params["data"], true);
     assert!(out.exists(), "the redacted project was written");
-    h.get_by_label_contains("value replaced");
+    // (the path is a text of a formula: with the texts, it went as one of them)
+    h.get_by_label_contains("values replaced");
+    // nothing is said to be verified, whatever the answer; what is left out, what is kept and what
+    // nobody checked are named, in the user's language
+    let answer = json!({"redacted": 1, "dry_run": false, "verified": {"survivors": 0},
+        "left_out": [{"code": "queries", "count": 3, "what": ""}],
+        "check": {"unchecked": [{"code": "report_text", "place": "visual Odd", "what": ""}],
+                  "kept": [{"code": "names", "place": "table Known", "what": ""}]}});
+    h.state_mut().output = Some((Task::Redact.id(), Some(Ok(answer))));
+    for (lang, says, what) in [
+        (
+            crate::i18n::Lang::En,
+            "nothing proves",
+            ["does not refresh (3)", "A text of the report", "Names are kept"],
+        ),
+        (
+            crate::i18n::Lang::Fr,
+            "rien ne prouve",
+            [
+                "ne s'actualise pas (3)",
+                "Un texte du rapport",
+                "Les noms sont conservés",
+            ],
+        ),
+    ] {
+        h.state_mut().lang = lang;
+        steps(&mut h, 3);
+        h.get_by_label_contains(says);
+        h.get_by_label_contains("visual Odd");
+        h.get_by_label_contains("table Known");
+        for w in what {
+            h.get_by_label_contains(w);
+        }
+    }
 }
 
 /// File › Export › Document the model (G148): the ribbon command opens the task, its choices

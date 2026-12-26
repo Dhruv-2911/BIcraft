@@ -1,12 +1,13 @@
 //! G104: made-up secrets in every place of a model.bim, a PBIT (with a `DataMashup`, bookmarks and
-//! a custom visual), a TMDL project and a thin report: none survives, every byte that is no
-//! secret is kept, the copy opens with the same model and report, and a dry run lists the same
-//! places and writes nothing.
+//! a custom visual), a TMDL project and a thin report: none survives, the objects of the model stay and
+//! every byte of the report that is no secret, the copy opens with the same model and report, and a dry
+//! run lists the same places and writes nothing.
 
 use std::path::{Path, PathBuf};
 
 use serde_json::{Value, json};
 
+use crate::redact::tests::{left_out, listed};
 use crate::tempdir::TempDir;
 use bicraft_engine::Session;
 use bicraft_opc::{Encoding, Package, decode_text, encode_text};
@@ -133,6 +134,7 @@ fn dry_run_says_the_same(path: &Path, done: &Value, secrets: &[&str]) {
     assert_eq!(count(), before, "a dry run writes nothing");
     assert_eq!(dry["placeholders"], done["placeholders"]);
     assert_eq!(dry["removed_parts"], done["removed_parts"]);
+    assert_eq!(dry["left_out"], done["left_out"]);
     assert_eq!(
         (dry["dry_run"].as_bool(), dry["out"].is_null()),
         (Some(true), true)
@@ -147,8 +149,10 @@ fn dry_run_says_the_same(path: &Path, done: &Value, secrets: &[&str]) {
     }
 }
 
+/// The queries, the descriptions, the comments and the tools' notes are out; the objects, their settings and
+/// their formulas are those of the source.
 #[test]
-fn a_model_bim_keeps_every_other_byte() {
+fn a_model_bim_keeps_its_objects() {
     let dir = TempDir::new("redact-bim");
     let src = dir.join("model.bim");
     let text = bim();
@@ -159,59 +163,68 @@ fn a_model_bim_keeps_every_other_byte() {
     let out = dir.join("red.bim");
     let r = redact(&src, &out);
     let new = std::fs::read_to_string(&out).unwrap();
-    // `pw1` is short: gone from its place, kept where it is a piece of a text
-    for s in BIM_SECRETS.iter().filter(|s| **s != "pw1") {
+    for s in BIM_SECRETS
+        .iter()
+        .chain(&["sa1", "Vendor_", "clientSecret", "Loaded with"])
+    {
         assert!(!new.contains(s), "`{s}` survives:\n{new}");
     }
-    assert!(
-        new.contains(r#"Password = \"credential_"#) && new.contains("pw1 street"),
-        "{new}"
-    );
-    assert!(!new.contains("sa1"), "a short user name too");
-    // the database is named like the table: the source's argument goes, the table's name stays
-    assert!(new.contains(r#"Sql.Database(host, \"database_"#), "{new}");
-    let places = [BIM_SECRETS, &["\\\"Shop\\\", [User", "sa1"]].concat();
-    let lines: Vec<(&str, &str)> = text
-        .split_inclusive('\n')
-        .zip(new.split_inclusive('\n'))
-        .collect();
-    assert_eq!(lines.len(), text.split_inclusive('\n').count());
-    for (a, b) in &lines {
-        if !places.iter().any(|s| a.contains(s)) {
-            assert_eq!(a, b, "a line without a secret");
-        }
-    }
-    let kept: Vec<&str> = BIM_SECRETS.iter().copied().filter(|s| *s != "pw1").collect();
-    let line = |t: &str, k: &str| t.lines().find(|l| l.contains(k)).unwrap().to_string();
-    for k in [
-        "\"description\"",
-        "impersonationMode",
-        "structured",
-        "memberName",
-        "DefaultValue",
+    for (code, n) in [
+        ("queries", 2),
+        ("comments", 1),
+        ("descriptions", 1),
+        ("annotations", 3),
     ] {
-        same_but_secrets(k, &line(&text, k), &line(&new, k), &kept);
+        assert_eq!(left_out(&r, code), n, "{code}: {r}");
     }
-    // how the source signs in is no secret
-    assert!(new.contains("\"UsernamePassword\"") && new.contains("impersonateAccount"));
-    let mut back = Session::new();
+    // how the source signs in is no secret, and Power BI's own notes are kept
+    for kept in [
+        "\"UsernamePassword\"",
+        "impersonateAccount",
+        "PBI_ResultType",
+        "PBI_QueryOrder",
+    ] {
+        assert!(new.contains(kept), "{kept}: {new}");
+    }
+    let (mut before, mut back) = (Session::new(), Session::new());
+    run(&mut before, "file.open", json!({"path": src}));
     run(&mut back, "file.open", json!({"path": out}));
-    let m = back.model.as_ref().unwrap();
-    assert!(m.table("Shop").unwrap().column("City").is_some());
-    assert_eq!(m.expressions[0].name, "ParamHost");
+    let (a, b) = (before.model.as_ref().unwrap(), back.model.as_ref().unwrap());
+    let (x, y) = (a.table("Shop").unwrap(), b.table("Shop").unwrap());
+    assert_eq!(x.columns, y.columns);
+    assert_eq!(
+        y.partitions[0].expression.as_deref(),
+        Some("#table(type table [#\"City\" = text], {})")
+    );
+    assert_eq!(y.measures[0].expression, "COUNTROWS ( Shop )");
+    assert_eq!(x.measures[1], y.measures[1]);
+    assert_eq!(b.expressions[0].name, "ParamHost");
+    assert_eq!(
+        a.roles[0].table_permissions.len(),
+        b.roles[0].table_permissions.len()
+    );
+    // `pw1` is a piece of other texts
+    let kept: Vec<&str> = BIM_SECRETS.iter().copied().filter(|s| *s != "pw1").collect();
     dry_run_says_the_same(&src, &r, &kept);
 }
 
-/// Without a secret, the copy is the same file.
+/// Without anything to leave out, the copy is the same model.
 #[test]
-fn a_file_without_a_secret_is_copied_as_it_is() {
+fn a_model_without_a_secret_stays_the_same() {
     let dir = TempDir::new("redact-none");
     let src = dir.join("a.bim");
     let text = "{\"name\":\"A\",\r\n \"compatibilityLevel\":1567, \"model\":{\"tables\":[{\"name\":\"T\",\"columns\":[{\"name\":\"C\\u0041\",\"dataType\":\"string\"}],\"partitions\":[{\"name\":\"T\",\"source\":{\"type\":\"m\",\"expression\":\"#table({\\\"CA\\\"}, {})\"}}]}]}}";
     std::fs::write(&src, text).unwrap();
     let r = redact(&src, &dir.join("b.bim"));
     assert_eq!(r["redacted"], 0, "{r}");
-    assert_eq!(std::fs::read_to_string(dir.join("b.bim")).unwrap(), text);
+    let model = |p: &Path| {
+        let mut s = Session::new();
+        run(&mut s, "file.open", json!({"path": p}));
+        s.model.clone().unwrap()
+    };
+    let (mut a, b) = (model(&src), model(&dir.join("b.bim")));
+    a.tables[0].partitions[0].expression = Some("#table(type table [#\"CA\" = text], {})".into());
+    assert_eq!(a, b);
 }
 
 const MASHUP_SECRETS: &[&str] = &["mashup-host.corp", "perm-host.corp", "meta.owner@corp.example"];
@@ -386,8 +399,7 @@ fn a_template_is_clean_in_every_part_and_keeps_the_rest() {
         new.contains("\"path\":\"BaseThemes/Base.json\""),
         "a resource's path is no secret"
     );
-    // the DataMashup: its queries, its permissions, its metadata; the bindings as they were
-    let old = bicraft_pbix::mashup::DataMashup::read(&a.get("DataMashup").unwrap().data).unwrap();
+    // the DataMashup: the queries of the copy's model alone
     let dm = bicraft_pbix::mashup::DataMashup::read(&b.get("DataMashup").unwrap().data).unwrap();
     let meta = bicraft_pbix::mashup::MashupMetadata::read(&dm.metadata).unwrap();
     let section = Package::read_bytes(&dm.package).unwrap();
@@ -400,13 +412,19 @@ fn a_template_is_clean_in_every_part_and_keeps_the_rest() {
     for s in MASHUP_SECRETS {
         assert!(parts.iter().all(|p| !p.contains(s)), "`{s}` survives: {parts:?}");
     }
-    assert!(section.contains("Sql.Database(Host, \"database_"), "{section}");
     assert!(
-        parts[1].contains("<ItemPath>Section1/Q</ItemPath>"),
-        "{}",
-        parts[1]
+        !section.contains("shared"),
+        "its two queries are none of the model's: {section}"
     );
-    assert_eq!(dm.bindings, old.bindings);
+    // what is kept unread is said
+    for (code, place) in [
+        ("picture", "logo.png"),
+        ("picture", "pin.svg"),
+        ("visual_code", "CustomVisuals/mapThing0123"),
+        ("report_text", "Page 1"),
+    ] {
+        assert!(listed(&r, code, place), "{code} {place}: {r}");
+    }
 
     let mut back = Session::new();
     let opened = run(&mut back, "file.open", json!({"path": out}));
@@ -555,8 +573,9 @@ const TMDL_SECRETS: &[&str] = &[
     "machine-state-55",
 ];
 
+/// The model's files are written again; every byte of the others that is no secret stays.
 #[test]
-fn a_tmdl_project_keeps_every_other_byte() {
+fn a_tmdl_project_keeps_its_objects_and_its_report() {
     let dir = TempDir::new("redact-tmdl");
     let src_dir = dir.join("src");
     let src = project(&src_dir);
@@ -564,53 +583,35 @@ fn a_tmdl_project_keeps_every_other_byte() {
     std::fs::create_dir_all(&out_dir).unwrap();
     let out = out_dir.join("Shared.pbip");
     let r = redact(&src, &out);
-    assert!(!r["notes"].to_string().contains("written again whole"), "{r}");
     let read = |root: &Path, rel: &str| std::fs::read_to_string(root.join(rel)).unwrap();
     for (rel, same) in [
         ("SemanticModel/definition.pbism", true),
-        ("SemanticModel/definition/database.tmdl", true),
-        ("SemanticModel/definition/tables/City.tmdl", true),
         ("Report/definition/version.json", true),
         ("Report/definition/pages/pages.json", true),
         ("Report/definition/pages/p1/page.json", true),
         ("Report/StaticResources/RegisteredResources/a.bin", true),
-        ("SemanticModel/definition/model.tmdl", false),
-        ("SemanticModel/definition/expressions.tmdl", false),
-        ("SemanticModel/definition/roles/R.tmdl", false),
         ("Report/definition/report.json", false),
     ] {
         let old = read(&src_dir, &format!("Shop.{rel}"));
         let new = read(&out_dir, &format!("Shared.{rel}"));
-        for s in TMDL_SECRETS {
-            assert!(!new.contains(s), "`{s}` survives in {rel}: {new}");
-        }
         if same {
             assert_eq!(old, new, "{rel}");
         } else {
-            assert_ne!(old, new, "{rel}");
-            same_but_secrets(rel, &old, &new, TMDL_SECRETS);
+            same_but_secrets(rel, &old, &new, &["vendorSecret", "report-secret-52"]);
         }
     }
-    let rel = "SemanticModel/definition/tables/Shop.tmdl";
-    let (old, new) = (
-        read(&src_dir, &format!("Shop.{rel}")),
-        read(&out_dir, &format!("Shared.{rel}")),
-    );
-    for s in TMDL_SECRETS {
-        assert!(!new.contains(s), "`{s}` survives: {new}");
+    for rel in ["model", "expressions", "roles/R", "tables/Shop", "tables/City"] {
+        let new = read(&out_dir, &format!("Shared.SemanticModel/definition/{rel}.tmdl"));
+        for s in TMDL_SECRETS.iter().chain(&["p9", "dbo", "odd   spacing"]) {
+            assert!(!new.contains(s), "`{s}` survives in {rel}: {new}");
+        }
     }
-    assert!(
-        !new.contains("\"p9\"") && !new.contains("\"dbo\""),
-        "short values at their places: {new}"
-    );
-    assert!(
-        new.contains("table Shop\r\n") && new.contains("// odd   spacing kept\r\n"),
-        "{new}"
-    );
-    let changed = ["tmdl", "pwd = ", "Item="];
-    for (a, b) in old.split_inclusive('\n').zip(new.split_inclusive('\n')) {
-        assert!(a == b || changed.iter().any(|c| a.contains(c)), "{a} → {b}");
-    }
+    let table = read(&out_dir, "Shared.SemanticModel/definition/tables/Shop.tmdl");
+    assert!(table.contains("column 'Order  Id'"), "{table}");
+    // the rows that a query writes itself stay with it when the file has them nowhere else, and are said to
+    let city = read(&out_dir, "Shared.SemanticModel/definition/tables/City.tmdl");
+    assert!(city.contains("Lyon") && listed(&r, "rows", "City"), "{city}\n{r}");
+    assert!(listed(&r, "part_unknown", "a.bin"), "{r}");
     // the copy's own name, and nothing of the machine
     assert!(read(&out_dir, "Shared.pbip").contains("\"path\": \"Shared.Report\""));
     assert!(read(&out_dir, "Shared.Report/definition.pbir").contains("../Shared.SemanticModel"));
@@ -659,7 +660,7 @@ fn a_thin_reports_connection_is_redacted() {
         c.contains("pbiServiceLive") && c.contains("EntityDataSource"),
         "{c}"
     );
-    assert_eq!(r["verified"]["survivors"], 0);
+    assert_eq!(r["verified"], false);
 }
 
 /// Hostile files: an error or a clean copy, never a panic, and nothing left behind on an error.
@@ -770,14 +771,42 @@ fn a_place_never_shows_a_value() {
     );
 }
 
-/// The names a native SQL text reads from go where the navigated ones go; the columns, the text's
-/// own names and the model's stay.
+/// A table's query in the source's own language goes too, in M and in the older form.
 #[test]
-fn the_names_of_a_native_query_are_replaced() {
+fn native_queries_are_gone() {
     let dir = TempDir::new("redact-sql");
+    let src = dir.join("model.bim");
+    let m = r#"let Source = Sql.Database("h.corp", "Main", [Query = "select Orders.City from [CrmBase].[crm_s].Orders"]),
+    Out = Value.NativeQuery(Source, "select City from hr_s.Payroll where k = 'kept-compared'") in Out"#;
+    let table = |name: &str, source: Value| {
+        json!({"name": name, "columns": [{"name": "City", "dataType": "string", "sourceColumn": "City"}],
+               "partitions": [{"name": name, "source": source}]})
+    };
+    let doc = json!({"name": "S", "compatibilityLevel": 1567, "model": {
+        "dataSources": [{"name": "Old", "connectionString": "Data Source=h.corp"}],
+        "tables": [table("Orders", json!({"type": "m", "expression": m})),
+                   table("Older", json!({"type": "query", "dataSource": "Old", "query": "select City from hr_s.Payroll where k = 'kept-older'"}))]}});
+    std::fs::write(&src, doc.to_string()).unwrap();
+    let out = dir.join("red.bim");
+    redact(&src, &out);
+    let new = std::fs::read_to_string(&out).unwrap();
+    for gone in ["CrmBase", "crm_s", "hr_s", "Payroll", "kept-", "h.corp"] {
+        assert!(!new.contains(gone), "`{gone}` survives: {new}");
+    }
+    let mut s = Session::new();
+    run(&mut s, "file.open", json!({"path": out}));
+    assert_eq!(s.model.as_ref().unwrap().tables.len(), 2);
+}
+
+/// A model's documentation keeps the shape of its queries (`m_source: "redact"`): the names a native SQL
+/// text reads from go where the navigated ones go; the columns, the text's own names and the model's stay.
+#[test]
+fn the_names_of_a_native_query_are_replaced_in_a_models_documentation() {
+    let dir = TempDir::new("redact-sql-doc");
     let src = dir.join("model.bim");
     let m = r#"let
     Source = Sql.Database("h.corp", "Main", [Query = "select Orders.City from [CrmBase].[crm_s].Orders"]),
+    Db = Source{[Schema = "navigated_s", Item = "NavigatedOrders", Kind = "Table"]}[Data],
     Text = "with r as (select * from hr_s.Payroll) select City " & "from r join PayrollLines on 1 = 1",
     Out = Value.NativeQuery(Source, Text)
 in
@@ -786,16 +815,33 @@ in
         "columns": [{"name": "City", "dataType": "string", "sourceColumn": "City"}],
         "partitions": [{"name": "Orders", "source": {"type": "m", "expression": m}}]}]}});
     std::fs::write(&src, doc.to_string()).unwrap();
-    let out = dir.join("red.bim");
-    redact(&src, &out);
+    let out = dir.join("doc.md");
     let mut s = Session::new();
-    run(&mut s, "file.open", json!({"path": out}));
-    let t = s.model.as_ref().unwrap().table("Orders").unwrap();
-    let new = t.partitions[0].expression.clone().unwrap();
-    for gone in ["CrmBase", "crm_s", "hr_s", "Payroll"] {
+    run(&mut s, "file.open", json!({"path": src}));
+    run(
+        &mut s,
+        "model.document",
+        json!({"out": out, "format": "markdown", "m_source": "redact"}),
+    );
+    let new = std::fs::read_to_string(&out).unwrap();
+    for gone in [
+        "h.corp",
+        "CrmBase",
+        "crm_s",
+        "hr_s",
+        "Payroll",
+        "navigated_s",
+        "NavigatedOrders",
+    ] {
         assert!(!new.contains(gone), "`{gone}` survives: {new}");
     }
-    for kept in [".City from [", "with r as (", "from r join "] {
+    for kept in [
+        ".City from [",
+        "with r as (",
+        "from r join ",
+        "Kind = ",
+        "schema_",
+    ] {
         assert!(new.contains(kept), "`{kept}` changed: {new}");
     }
 }

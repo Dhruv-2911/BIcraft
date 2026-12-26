@@ -1,0 +1,4741 @@
+[
+  {
+    "id": "review-query-00-00",
+    "kind": "query",
+    "at": "Quux",
+    "text": "[Password = \"kept-word-Q70\"]",
+    "forms": [
+      "kept-word-Q70"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-00-01",
+    "kind": "query",
+    "at": "Quux",
+    "text": "[ApiKey = \"hunter2pass1\"]",
+    "forms": [
+      "hunter2pass1"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-00-02",
+    "kind": "query",
+    "at": "Quux",
+    "text": "[Headers = [Authorization = \"value_100002\"]]",
+    "forms": [
+      "value_100002"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-00-03",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Sql.Database(\"q3z\", \"db\")",
+    "forms": [
+      "\"q3z\"",
+      "q3z \""
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-00-04",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Sql.Database(\"s\", \"Zorba Tavira 814\")",
+    "forms": [
+      "Zorba Tavira 814"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-00-05",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Web.Contents(\"https://a.example\", [Query = [code = \"kept-word-Q75\"]])",
+    "forms": [
+      "kept-word-Q75"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-00-06",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Web.Contents(\"hunter2pass6\")",
+    "forms": [
+      "hunter2pass6"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-00-07",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Odbc.DataSource(\"dsn=x;pwd=\" & \"value_100007\")",
+    "forms": [
+      "value_100007"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-00-08",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Record.AddField([], \"Password\", \"q8z\")",
+    "forms": [
+      "\"q8z\"",
+      "q8z \""
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-00-09",
+    "kind": "query",
+    "at": "Quux",
+    "text": "[Session = \"Zorba Tavira 819\"]",
+    "forms": [
+      "Zorba Tavira 819"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-00-10",
+    "kind": "query",
+    "at": "Quux",
+    "text": "[ClientId = \"kept-word-Q710\"]",
+    "forms": [
+      "kept-word-Q710"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-00-11",
+    "kind": "query",
+    "at": "Quux",
+    "text": "[hmac = \"hunter2pass11\"]",
+    "forms": [
+      "hunter2pass11"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-00-12",
+    "kind": "query",
+    "at": "Quux",
+    "text": "{[Name = \"Password\", Value = \"value_100012\"]}",
+    "forms": [
+      "value_100012"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-00-13",
+    "kind": "query",
+    "at": "Quux",
+    "text": "[MotDePasse = \"q13z\"]",
+    "forms": [
+      "\"q13z\"",
+      "q13z \""
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-00-14",
+    "kind": "query",
+    "at": "Quux",
+    "text": "[PasswordProd = \"Zorba Tavira 8114\"]",
+    "forms": [
+      "Zorba Tavira 8114"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-00-15",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Sql.Database(\"s\", \"d\"){[Schema = \"kept-word-Q715\", Item = \"i\"]}",
+    "forms": [
+      "kept-word-Q715"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-00-16",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Table.SelectRows(Visits, each [Town] <> \"hunter2pass16\")",
+    "forms": [
+      "hunter2pass16"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-00-17",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Oracle.Database(\"value_100017\" & \"/x@//host\")",
+    "forms": [
+      "value_100017"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-01-00",
+    "kind": "query",
+    "at": "Quux",
+    "text": "[Password = let a = 1 in \"q18z\"]",
+    "forms": [
+      "\"q18z\"",
+      "q18z \""
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-01-01",
+    "kind": "query",
+    "at": "Quux",
+    "text": "[ApiKey = let a = 1 in \"Zorba Tavira 8119\"]",
+    "forms": [
+      "Zorba Tavira 8119"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-01-02",
+    "kind": "query",
+    "at": "Quux",
+    "text": "[Headers = [Authorization = let a = 1 in \"kept-word-Q720\"]]",
+    "forms": [
+      "kept-word-Q720"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-01-03",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Sql.Database(let a = 1 in \"hunter2pass21\", \"db\")",
+    "forms": [
+      "hunter2pass21"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-01-04",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Sql.Database(\"s\", let a = 1 in \"value_100022\")",
+    "forms": [
+      "value_100022"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-01-05",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Web.Contents(\"https://a.example\", [Query = [code = let a = 1 in \"q23z\"]])",
+    "forms": [
+      "\"q23z\"",
+      "q23z \""
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-01-06",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Web.Contents(let a = 1 in \"Zorba Tavira 8124\")",
+    "forms": [
+      "Zorba Tavira 8124"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-01-07",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Odbc.DataSource(\"dsn=x;pwd=\" & let a = 1 in \"kept-word-Q725\")",
+    "forms": [
+      "kept-word-Q725"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-01-08",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Record.AddField([], \"Password\", let a = 1 in \"hunter2pass26\")",
+    "forms": [
+      "hunter2pass26"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-01-09",
+    "kind": "query",
+    "at": "Quux",
+    "text": "[Session = let a = 1 in \"value_100027\"]",
+    "forms": [
+      "value_100027"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-01-10",
+    "kind": "query",
+    "at": "Quux",
+    "text": "[ClientId = let a = 1 in \"q28z\"]",
+    "forms": [
+      "\"q28z\"",
+      "q28z \""
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-01-11",
+    "kind": "query",
+    "at": "Quux",
+    "text": "[hmac = let a = 1 in \"Zorba Tavira 8129\"]",
+    "forms": [
+      "Zorba Tavira 8129"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-01-12",
+    "kind": "query",
+    "at": "Quux",
+    "text": "{[Name = \"Password\", Value = let a = 1 in \"kept-word-Q730\"]}",
+    "forms": [
+      "kept-word-Q730"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-01-13",
+    "kind": "query",
+    "at": "Quux",
+    "text": "[MotDePasse = let a = 1 in \"hunter2pass31\"]",
+    "forms": [
+      "hunter2pass31"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-01-14",
+    "kind": "query",
+    "at": "Quux",
+    "text": "[PasswordProd = let a = 1 in \"value_100032\"]",
+    "forms": [
+      "value_100032"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-01-15",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Sql.Database(\"s\", \"d\"){[Schema = let a = 1 in \"q33z\", Item = \"i\"]}",
+    "forms": [
+      "\"q33z\"",
+      "q33z \""
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-01-16",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Table.SelectRows(Visits, each [Town] <> let a = 1 in \"Zorba Tavira 8134\")",
+    "forms": [
+      "Zorba Tavira 8134"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-01-17",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Oracle.Database(let a = 1 in \"kept-word-Q735\" & \"/x@//host\")",
+    "forms": [
+      "kept-word-Q735"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-02-00",
+    "kind": "query",
+    "at": "Quux",
+    "text": "[Password = if 1 = 1 then \"hunter2pass36\" else \"\"]",
+    "forms": [
+      "hunter2pass36"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-02-01",
+    "kind": "query",
+    "at": "Quux",
+    "text": "[ApiKey = if 1 = 1 then \"value_100037\" else \"\"]",
+    "forms": [
+      "value_100037"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-02-02",
+    "kind": "query",
+    "at": "Quux",
+    "text": "[Headers = [Authorization = if 1 = 1 then \"q38z\" else \"\"]]",
+    "forms": [
+      "\"q38z\"",
+      "q38z \""
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-02-03",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Sql.Database(if 1 = 1 then \"Zorba Tavira 8139\" else \"\", \"db\")",
+    "forms": [
+      "Zorba Tavira 8139"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-02-04",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Sql.Database(\"s\", if 1 = 1 then \"kept-word-Q740\" else \"\")",
+    "forms": [
+      "kept-word-Q740"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-02-05",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Web.Contents(\"https://a.example\", [Query = [code = if 1 = 1 then \"hunter2pass41\" else \"\"]])",
+    "forms": [
+      "hunter2pass41"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-02-06",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Web.Contents(if 1 = 1 then \"value_100042\" else \"\")",
+    "forms": [
+      "value_100042"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-02-07",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Odbc.DataSource(\"dsn=x;pwd=\" & if 1 = 1 then \"q43z\" else \"\")",
+    "forms": [
+      "\"q43z\"",
+      "q43z \""
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-02-08",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Record.AddField([], \"Password\", if 1 = 1 then \"Zorba Tavira 8144\" else \"\")",
+    "forms": [
+      "Zorba Tavira 8144"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-02-09",
+    "kind": "query",
+    "at": "Quux",
+    "text": "[Session = if 1 = 1 then \"kept-word-Q745\" else \"\"]",
+    "forms": [
+      "kept-word-Q745"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-02-10",
+    "kind": "query",
+    "at": "Quux",
+    "text": "[ClientId = if 1 = 1 then \"hunter2pass46\" else \"\"]",
+    "forms": [
+      "hunter2pass46"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-02-11",
+    "kind": "query",
+    "at": "Quux",
+    "text": "[hmac = if 1 = 1 then \"value_100047\" else \"\"]",
+    "forms": [
+      "value_100047"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-02-12",
+    "kind": "query",
+    "at": "Quux",
+    "text": "{[Name = \"Password\", Value = if 1 = 1 then \"q48z\" else \"\"]}",
+    "forms": [
+      "\"q48z\"",
+      "q48z \""
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-02-13",
+    "kind": "query",
+    "at": "Quux",
+    "text": "[MotDePasse = if 1 = 1 then \"Zorba Tavira 8149\" else \"\"]",
+    "forms": [
+      "Zorba Tavira 8149"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-02-14",
+    "kind": "query",
+    "at": "Quux",
+    "text": "[PasswordProd = if 1 = 1 then \"kept-word-Q750\" else \"\"]",
+    "forms": [
+      "kept-word-Q750"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-02-15",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Sql.Database(\"s\", \"d\"){[Schema = if 1 = 1 then \"hunter2pass51\" else \"\", Item = \"i\"]}",
+    "forms": [
+      "hunter2pass51"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-02-16",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Table.SelectRows(Visits, each [Town] <> if 1 = 1 then \"value_100052\" else \"\")",
+    "forms": [
+      "value_100052"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-02-17",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Oracle.Database(if 1 = 1 then \"q53z\" else \"\" & \"/x@//host\")",
+    "forms": [
+      "\"q53z\"",
+      "q53z \""
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-03-00",
+    "kind": "query",
+    "at": "Quux",
+    "text": "[Password = (try \"Zorba Tavira 8154\" otherwise \"\")]",
+    "forms": [
+      "Zorba Tavira 8154"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-03-01",
+    "kind": "query",
+    "at": "Quux",
+    "text": "[ApiKey = (try \"kept-word-Q755\" otherwise \"\")]",
+    "forms": [
+      "kept-word-Q755"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-03-02",
+    "kind": "query",
+    "at": "Quux",
+    "text": "[Headers = [Authorization = (try \"hunter2pass56\" otherwise \"\")]]",
+    "forms": [
+      "hunter2pass56"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-03-03",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Sql.Database((try \"value_100057\" otherwise \"\"), \"db\")",
+    "forms": [
+      "value_100057"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-03-04",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Sql.Database(\"s\", (try \"q58z\" otherwise \"\"))",
+    "forms": [
+      "\"q58z\"",
+      "q58z \""
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-03-05",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Web.Contents(\"https://a.example\", [Query = [code = (try \"Zorba Tavira 8159\" otherwise \"\")]])",
+    "forms": [
+      "Zorba Tavira 8159"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-03-06",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Web.Contents((try \"kept-word-Q760\" otherwise \"\"))",
+    "forms": [
+      "kept-word-Q760"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-03-07",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Odbc.DataSource(\"dsn=x;pwd=\" & (try \"hunter2pass61\" otherwise \"\"))",
+    "forms": [
+      "hunter2pass61"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-03-08",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Record.AddField([], \"Password\", (try \"value_100062\" otherwise \"\"))",
+    "forms": [
+      "value_100062"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-03-09",
+    "kind": "query",
+    "at": "Quux",
+    "text": "[Session = (try \"q63z\" otherwise \"\")]",
+    "forms": [
+      "\"q63z\"",
+      "q63z \""
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-03-10",
+    "kind": "query",
+    "at": "Quux",
+    "text": "[ClientId = (try \"Zorba Tavira 8164\" otherwise \"\")]",
+    "forms": [
+      "Zorba Tavira 8164"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-03-11",
+    "kind": "query",
+    "at": "Quux",
+    "text": "[hmac = (try \"kept-word-Q765\" otherwise \"\")]",
+    "forms": [
+      "kept-word-Q765"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-03-12",
+    "kind": "query",
+    "at": "Quux",
+    "text": "{[Name = \"Password\", Value = (try \"hunter2pass66\" otherwise \"\")]}",
+    "forms": [
+      "hunter2pass66"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-03-13",
+    "kind": "query",
+    "at": "Quux",
+    "text": "[MotDePasse = (try \"value_100067\" otherwise \"\")]",
+    "forms": [
+      "value_100067"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-03-14",
+    "kind": "query",
+    "at": "Quux",
+    "text": "[PasswordProd = (try \"q68z\" otherwise \"\")]",
+    "forms": [
+      "\"q68z\"",
+      "q68z \""
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-03-15",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Sql.Database(\"s\", \"d\"){[Schema = (try \"Zorba Tavira 8169\" otherwise \"\"), Item = \"i\"]}",
+    "forms": [
+      "Zorba Tavira 8169"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-03-16",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Table.SelectRows(Visits, each [Town] <> (try \"kept-word-Q770\" otherwise \"\"))",
+    "forms": [
+      "kept-word-Q770"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-03-17",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Oracle.Database((try \"hunter2pass71\" otherwise \"\") & \"/x@//host\")",
+    "forms": [
+      "hunter2pass71"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-04-00",
+    "kind": "query",
+    "at": "Quux",
+    "text": "[Password = (let v = \"value_100072\" in v)]",
+    "forms": [
+      "value_100072"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-04-01",
+    "kind": "query",
+    "at": "Quux",
+    "text": "[ApiKey = (let v = \"q73z\" in v)]",
+    "forms": [
+      "\"q73z\"",
+      "q73z \""
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-04-02",
+    "kind": "query",
+    "at": "Quux",
+    "text": "[Headers = [Authorization = (let v = \"Zorba Tavira 8174\" in v)]]",
+    "forms": [
+      "Zorba Tavira 8174"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-04-03",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Sql.Database((let v = \"kept-word-Q775\" in v), \"db\")",
+    "forms": [
+      "kept-word-Q775"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-04-04",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Sql.Database(\"s\", (let v = \"hunter2pass76\" in v))",
+    "forms": [
+      "hunter2pass76"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-04-05",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Web.Contents(\"https://a.example\", [Query = [code = (let v = \"value_100077\" in v)]])",
+    "forms": [
+      "value_100077"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-04-06",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Web.Contents((let v = \"q78z\" in v))",
+    "forms": [
+      "\"q78z\"",
+      "q78z \""
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-04-07",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Odbc.DataSource(\"dsn=x;pwd=\" & (let v = \"Zorba Tavira 8179\" in v))",
+    "forms": [
+      "Zorba Tavira 8179"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-04-08",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Record.AddField([], \"Password\", (let v = \"kept-word-Q780\" in v))",
+    "forms": [
+      "kept-word-Q780"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-04-09",
+    "kind": "query",
+    "at": "Quux",
+    "text": "[Session = (let v = \"hunter2pass81\" in v)]",
+    "forms": [
+      "hunter2pass81"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-04-10",
+    "kind": "query",
+    "at": "Quux",
+    "text": "[ClientId = (let v = \"value_100082\" in v)]",
+    "forms": [
+      "value_100082"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-04-11",
+    "kind": "query",
+    "at": "Quux",
+    "text": "[hmac = (let v = \"q83z\" in v)]",
+    "forms": [
+      "\"q83z\"",
+      "q83z \""
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-04-12",
+    "kind": "query",
+    "at": "Quux",
+    "text": "{[Name = \"Password\", Value = (let v = \"Zorba Tavira 8184\" in v)]}",
+    "forms": [
+      "Zorba Tavira 8184"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-04-13",
+    "kind": "query",
+    "at": "Quux",
+    "text": "[MotDePasse = (let v = \"kept-word-Q785\" in v)]",
+    "forms": [
+      "kept-word-Q785"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-04-14",
+    "kind": "query",
+    "at": "Quux",
+    "text": "[PasswordProd = (let v = \"hunter2pass86\" in v)]",
+    "forms": [
+      "hunter2pass86"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-04-15",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Sql.Database(\"s\", \"d\"){[Schema = (let v = \"value_100087\" in v), Item = \"i\"]}",
+    "forms": [
+      "value_100087"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-04-16",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Table.SelectRows(Visits, each [Town] <> (let v = \"q88z\" in v))",
+    "forms": [
+      "\"q88z\"",
+      "q88z \""
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-04-17",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Oracle.Database((let v = \"Zorba Tavira 8189\" in v) & \"/x@//host\")",
+    "forms": [
+      "Zorba Tavira 8189"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-05-00",
+    "kind": "query",
+    "at": "Quux",
+    "text": "[Password = (let r = [x = \"kept-word-Q790\"] in r[x])]",
+    "forms": [
+      "kept-word-Q790"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-05-01",
+    "kind": "query",
+    "at": "Quux",
+    "text": "[ApiKey = (let r = [x = \"hunter2pass91\"] in r[x])]",
+    "forms": [
+      "hunter2pass91"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-05-02",
+    "kind": "query",
+    "at": "Quux",
+    "text": "[Headers = [Authorization = (let r = [x = \"value_100092\"] in r[x])]]",
+    "forms": [
+      "value_100092"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-05-03",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Sql.Database((let r = [x = \"q93z\"] in r[x]), \"db\")",
+    "forms": [
+      "\"q93z\"",
+      "q93z \""
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-05-04",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Sql.Database(\"s\", (let r = [x = \"Zorba Tavira 8194\"] in r[x]))",
+    "forms": [
+      "Zorba Tavira 8194"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-05-05",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Web.Contents(\"https://a.example\", [Query = [code = (let r = [x = \"kept-word-Q795\"] in r[x])]])",
+    "forms": [
+      "kept-word-Q795"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-05-06",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Web.Contents((let r = [x = \"hunter2pass96\"] in r[x]))",
+    "forms": [
+      "hunter2pass96"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-05-07",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Odbc.DataSource(\"dsn=x;pwd=\" & (let r = [x = \"value_100097\"] in r[x]))",
+    "forms": [
+      "value_100097"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-05-08",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Record.AddField([], \"Password\", (let r = [x = \"q98z\"] in r[x]))",
+    "forms": [
+      "\"q98z\"",
+      "q98z \""
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-05-09",
+    "kind": "query",
+    "at": "Quux",
+    "text": "[Session = (let r = [x = \"Zorba Tavira 8199\"] in r[x])]",
+    "forms": [
+      "Zorba Tavira 8199"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-05-10",
+    "kind": "query",
+    "at": "Quux",
+    "text": "[ClientId = (let r = [x = \"kept-word-Q7100\"] in r[x])]",
+    "forms": [
+      "kept-word-Q7100"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-05-11",
+    "kind": "query",
+    "at": "Quux",
+    "text": "[hmac = (let r = [x = \"hunter2pass101\"] in r[x])]",
+    "forms": [
+      "hunter2pass101"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-05-12",
+    "kind": "query",
+    "at": "Quux",
+    "text": "{[Name = \"Password\", Value = (let r = [x = \"value_100102\"] in r[x])]}",
+    "forms": [
+      "value_100102"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-05-13",
+    "kind": "query",
+    "at": "Quux",
+    "text": "[MotDePasse = (let r = [x = \"q3z\"] in r[x])]",
+    "forms": [
+      "\"q3z\"",
+      "q3z \""
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-05-14",
+    "kind": "query",
+    "at": "Quux",
+    "text": "[PasswordProd = (let r = [x = \"Zorba Tavira 81104\"] in r[x])]",
+    "forms": [
+      "Zorba Tavira 81104"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-05-15",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Sql.Database(\"s\", \"d\"){[Schema = (let r = [x = \"kept-word-Q7105\"] in r[x]), Item = \"i\"]}",
+    "forms": [
+      "kept-word-Q7105"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-05-16",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Table.SelectRows(Visits, each [Town] <> (let r = [x = \"hunter2pass106\"] in r[x]))",
+    "forms": [
+      "hunter2pass106"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-05-17",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Oracle.Database((let r = [x = \"value_100107\"] in r[x]) & \"/x@//host\")",
+    "forms": [
+      "value_100107"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-06-00",
+    "kind": "query",
+    "at": "Quux",
+    "text": "[Password = (let l = {\"q8z\"} in l{0})]",
+    "forms": [
+      "\"q8z\"",
+      "q8z \""
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-06-01",
+    "kind": "query",
+    "at": "Quux",
+    "text": "[ApiKey = (let l = {\"Zorba Tavira 81109\"} in l{0})]",
+    "forms": [
+      "Zorba Tavira 81109"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-06-02",
+    "kind": "query",
+    "at": "Quux",
+    "text": "[Headers = [Authorization = (let l = {\"kept-word-Q7110\"} in l{0})]]",
+    "forms": [
+      "kept-word-Q7110"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-06-03",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Sql.Database((let l = {\"hunter2pass111\"} in l{0}), \"db\")",
+    "forms": [
+      "hunter2pass111"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-06-04",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Sql.Database(\"s\", (let l = {\"value_100112\"} in l{0}))",
+    "forms": [
+      "value_100112"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-06-05",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Web.Contents(\"https://a.example\", [Query = [code = (let l = {\"q13z\"} in l{0})]])",
+    "forms": [
+      "\"q13z\"",
+      "q13z \""
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-06-06",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Web.Contents((let l = {\"Zorba Tavira 81114\"} in l{0}))",
+    "forms": [
+      "Zorba Tavira 81114"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-06-07",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Odbc.DataSource(\"dsn=x;pwd=\" & (let l = {\"kept-word-Q7115\"} in l{0}))",
+    "forms": [
+      "kept-word-Q7115"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-06-08",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Record.AddField([], \"Password\", (let l = {\"hunter2pass116\"} in l{0}))",
+    "forms": [
+      "hunter2pass116"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-06-09",
+    "kind": "query",
+    "at": "Quux",
+    "text": "[Session = (let l = {\"value_100117\"} in l{0})]",
+    "forms": [
+      "value_100117"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-06-10",
+    "kind": "query",
+    "at": "Quux",
+    "text": "[ClientId = (let l = {\"q18z\"} in l{0})]",
+    "forms": [
+      "\"q18z\"",
+      "q18z \""
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-06-11",
+    "kind": "query",
+    "at": "Quux",
+    "text": "[hmac = (let l = {\"Zorba Tavira 81119\"} in l{0})]",
+    "forms": [
+      "Zorba Tavira 81119"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-06-12",
+    "kind": "query",
+    "at": "Quux",
+    "text": "{[Name = \"Password\", Value = (let l = {\"kept-word-Q7120\"} in l{0})]}",
+    "forms": [
+      "kept-word-Q7120"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-06-13",
+    "kind": "query",
+    "at": "Quux",
+    "text": "[MotDePasse = (let l = {\"hunter2pass121\"} in l{0})]",
+    "forms": [
+      "hunter2pass121"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-06-14",
+    "kind": "query",
+    "at": "Quux",
+    "text": "[PasswordProd = (let l = {\"value_100122\"} in l{0})]",
+    "forms": [
+      "value_100122"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-06-15",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Sql.Database(\"s\", \"d\"){[Schema = (let l = {\"q23z\"} in l{0}), Item = \"i\"]}",
+    "forms": [
+      "\"q23z\"",
+      "q23z \""
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-06-16",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Table.SelectRows(Visits, each [Town] <> (let l = {\"Zorba Tavira 81124\"} in l{0}))",
+    "forms": [
+      "Zorba Tavira 81124"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-06-17",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Oracle.Database((let l = {\"kept-word-Q7125\"} in l{0}) & \"/x@//host\")",
+    "forms": [
+      "kept-word-Q7125"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-07-00",
+    "kind": "query",
+    "at": "Quux",
+    "text": "[Password = ((p) => p)(\"hunter2pass126\")]",
+    "forms": [
+      "hunter2pass126"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-07-01",
+    "kind": "query",
+    "at": "Quux",
+    "text": "[ApiKey = ((p) => p)(\"value_100127\")]",
+    "forms": [
+      "value_100127"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-07-02",
+    "kind": "query",
+    "at": "Quux",
+    "text": "[Headers = [Authorization = ((p) => p)(\"q28z\")]]",
+    "forms": [
+      "\"q28z\"",
+      "q28z \""
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-07-03",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Sql.Database(((p) => p)(\"Zorba Tavira 81129\"), \"db\")",
+    "forms": [
+      "Zorba Tavira 81129"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-07-04",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Sql.Database(\"s\", ((p) => p)(\"kept-word-Q7130\"))",
+    "forms": [
+      "kept-word-Q7130"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-07-05",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Web.Contents(\"https://a.example\", [Query = [code = ((p) => p)(\"hunter2pass131\")]])",
+    "forms": [
+      "hunter2pass131"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-07-06",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Web.Contents(((p) => p)(\"value_100132\"))",
+    "forms": [
+      "value_100132"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-07-07",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Odbc.DataSource(\"dsn=x;pwd=\" & ((p) => p)(\"q33z\"))",
+    "forms": [
+      "\"q33z\"",
+      "q33z \""
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-07-08",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Record.AddField([], \"Password\", ((p) => p)(\"Zorba Tavira 81134\"))",
+    "forms": [
+      "Zorba Tavira 81134"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-07-09",
+    "kind": "query",
+    "at": "Quux",
+    "text": "[Session = ((p) => p)(\"kept-word-Q7135\")]",
+    "forms": [
+      "kept-word-Q7135"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-07-10",
+    "kind": "query",
+    "at": "Quux",
+    "text": "[ClientId = ((p) => p)(\"hunter2pass136\")]",
+    "forms": [
+      "hunter2pass136"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-07-11",
+    "kind": "query",
+    "at": "Quux",
+    "text": "[hmac = ((p) => p)(\"value_100137\")]",
+    "forms": [
+      "value_100137"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-07-12",
+    "kind": "query",
+    "at": "Quux",
+    "text": "{[Name = \"Password\", Value = ((p) => p)(\"q38z\")]}",
+    "forms": [
+      "\"q38z\"",
+      "q38z \""
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-07-13",
+    "kind": "query",
+    "at": "Quux",
+    "text": "[MotDePasse = ((p) => p)(\"Zorba Tavira 81139\")]",
+    "forms": [
+      "Zorba Tavira 81139"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-07-14",
+    "kind": "query",
+    "at": "Quux",
+    "text": "[PasswordProd = ((p) => p)(\"kept-word-Q7140\")]",
+    "forms": [
+      "kept-word-Q7140"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-07-15",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Sql.Database(\"s\", \"d\"){[Schema = ((p) => p)(\"hunter2pass141\"), Item = \"i\"]}",
+    "forms": [
+      "hunter2pass141"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-07-16",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Table.SelectRows(Visits, each [Town] <> ((p) => p)(\"value_100142\"))",
+    "forms": [
+      "value_100142"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-07-17",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Oracle.Database(((p) => p)(\"q43z\") & \"/x@//host\")",
+    "forms": [
+      "\"q43z\"",
+      "q43z \""
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-08-00",
+    "kind": "query",
+    "at": "Quux",
+    "text": "[Password = (let f = () => \"Zorba Tavira 81144\" in f())]",
+    "forms": [
+      "Zorba Tavira 81144"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-08-01",
+    "kind": "query",
+    "at": "Quux",
+    "text": "[ApiKey = (let f = () => \"kept-word-Q7145\" in f())]",
+    "forms": [
+      "kept-word-Q7145"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-08-02",
+    "kind": "query",
+    "at": "Quux",
+    "text": "[Headers = [Authorization = (let f = () => \"hunter2pass146\" in f())]]",
+    "forms": [
+      "hunter2pass146"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-08-03",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Sql.Database((let f = () => \"value_100147\" in f()), \"db\")",
+    "forms": [
+      "value_100147"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-08-04",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Sql.Database(\"s\", (let f = () => \"q48z\" in f()))",
+    "forms": [
+      "\"q48z\"",
+      "q48z \""
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-08-05",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Web.Contents(\"https://a.example\", [Query = [code = (let f = () => \"Zorba Tavira 81149\" in f())]])",
+    "forms": [
+      "Zorba Tavira 81149"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-08-06",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Web.Contents((let f = () => \"kept-word-Q7150\" in f()))",
+    "forms": [
+      "kept-word-Q7150"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-08-07",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Odbc.DataSource(\"dsn=x;pwd=\" & (let f = () => \"hunter2pass151\" in f()))",
+    "forms": [
+      "hunter2pass151"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-08-08",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Record.AddField([], \"Password\", (let f = () => \"value_100152\" in f()))",
+    "forms": [
+      "value_100152"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-08-09",
+    "kind": "query",
+    "at": "Quux",
+    "text": "[Session = (let f = () => \"q53z\" in f())]",
+    "forms": [
+      "\"q53z\"",
+      "q53z \""
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-08-10",
+    "kind": "query",
+    "at": "Quux",
+    "text": "[ClientId = (let f = () => \"Zorba Tavira 81154\" in f())]",
+    "forms": [
+      "Zorba Tavira 81154"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-08-11",
+    "kind": "query",
+    "at": "Quux",
+    "text": "[hmac = (let f = () => \"kept-word-Q7155\" in f())]",
+    "forms": [
+      "kept-word-Q7155"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-08-12",
+    "kind": "query",
+    "at": "Quux",
+    "text": "{[Name = \"Password\", Value = (let f = () => \"hunter2pass156\" in f())]}",
+    "forms": [
+      "hunter2pass156"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-08-13",
+    "kind": "query",
+    "at": "Quux",
+    "text": "[MotDePasse = (let f = () => \"value_100157\" in f())]",
+    "forms": [
+      "value_100157"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-08-14",
+    "kind": "query",
+    "at": "Quux",
+    "text": "[PasswordProd = (let f = () => \"q58z\" in f())]",
+    "forms": [
+      "\"q58z\"",
+      "q58z \""
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-08-15",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Sql.Database(\"s\", \"d\"){[Schema = (let f = () => \"Zorba Tavira 81159\" in f()), Item = \"i\"]}",
+    "forms": [
+      "Zorba Tavira 81159"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-08-16",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Table.SelectRows(Visits, each [Town] <> (let f = () => \"kept-word-Q7160\" in f()))",
+    "forms": [
+      "kept-word-Q7160"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-08-17",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Oracle.Database((let f = () => \"hunter2pass161\" in f()) & \"/x@//host\")",
+    "forms": [
+      "hunter2pass161"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-09-00",
+    "kind": "query",
+    "at": "Quux",
+    "text": "[Password = (let f = (a) => (b) => b in f(1)(\"value_100162\"))]",
+    "forms": [
+      "value_100162"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-09-01",
+    "kind": "query",
+    "at": "Quux",
+    "text": "[ApiKey = (let f = (a) => (b) => b in f(1)(\"q63z\"))]",
+    "forms": [
+      "\"q63z\"",
+      "q63z \""
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-09-02",
+    "kind": "query",
+    "at": "Quux",
+    "text": "[Headers = [Authorization = (let f = (a) => (b) => b in f(1)(\"Zorba Tavira 81164\"))]]",
+    "forms": [
+      "Zorba Tavira 81164"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-09-03",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Sql.Database((let f = (a) => (b) => b in f(1)(\"kept-word-Q7165\")), \"db\")",
+    "forms": [
+      "kept-word-Q7165"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-09-04",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Sql.Database(\"s\", (let f = (a) => (b) => b in f(1)(\"hunter2pass166\")))",
+    "forms": [
+      "hunter2pass166"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-09-05",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Web.Contents(\"https://a.example\", [Query = [code = (let f = (a) => (b) => b in f(1)(\"value_100167\"))]])",
+    "forms": [
+      "value_100167"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-09-06",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Web.Contents((let f = (a) => (b) => b in f(1)(\"q68z\")))",
+    "forms": [
+      "\"q68z\"",
+      "q68z \""
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-09-07",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Odbc.DataSource(\"dsn=x;pwd=\" & (let f = (a) => (b) => b in f(1)(\"Zorba Tavira 81169\")))",
+    "forms": [
+      "Zorba Tavira 81169"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-09-08",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Record.AddField([], \"Password\", (let f = (a) => (b) => b in f(1)(\"kept-word-Q7170\")))",
+    "forms": [
+      "kept-word-Q7170"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-09-09",
+    "kind": "query",
+    "at": "Quux",
+    "text": "[Session = (let f = (a) => (b) => b in f(1)(\"hunter2pass171\"))]",
+    "forms": [
+      "hunter2pass171"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-09-10",
+    "kind": "query",
+    "at": "Quux",
+    "text": "[ClientId = (let f = (a) => (b) => b in f(1)(\"value_100172\"))]",
+    "forms": [
+      "value_100172"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-09-11",
+    "kind": "query",
+    "at": "Quux",
+    "text": "[hmac = (let f = (a) => (b) => b in f(1)(\"q73z\"))]",
+    "forms": [
+      "\"q73z\"",
+      "q73z \""
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-09-12",
+    "kind": "query",
+    "at": "Quux",
+    "text": "{[Name = \"Password\", Value = (let f = (a) => (b) => b in f(1)(\"Zorba Tavira 81174\"))]}",
+    "forms": [
+      "Zorba Tavira 81174"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-09-13",
+    "kind": "query",
+    "at": "Quux",
+    "text": "[MotDePasse = (let f = (a) => (b) => b in f(1)(\"kept-word-Q7175\"))]",
+    "forms": [
+      "kept-word-Q7175"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-09-14",
+    "kind": "query",
+    "at": "Quux",
+    "text": "[PasswordProd = (let f = (a) => (b) => b in f(1)(\"hunter2pass176\"))]",
+    "forms": [
+      "hunter2pass176"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-09-15",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Sql.Database(\"s\", \"d\"){[Schema = (let f = (a) => (b) => b in f(1)(\"value_100177\")), Item = \"i\"]}",
+    "forms": [
+      "value_100177"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-09-16",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Table.SelectRows(Visits, each [Town] <> (let f = (a) => (b) => b in f(1)(\"q78z\")))",
+    "forms": [
+      "\"q78z\"",
+      "q78z \""
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-09-17",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Oracle.Database((let f = (a) => (b) => b in f(1)(\"Zorba Tavira 81179\")) & \"/x@//host\")",
+    "forms": [
+      "Zorba Tavira 81179"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-10-00",
+    "kind": "query",
+    "at": "Quux",
+    "text": "[Password = Text.Combine({\"kept-word-Q7180\"})]",
+    "forms": [
+      "kept-word-Q7180"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-10-01",
+    "kind": "query",
+    "at": "Quux",
+    "text": "[ApiKey = Text.Combine({\"hunter2pass181\"})]",
+    "forms": [
+      "hunter2pass181"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-10-02",
+    "kind": "query",
+    "at": "Quux",
+    "text": "[Headers = [Authorization = Text.Combine({\"value_100182\"})]]",
+    "forms": [
+      "value_100182"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-10-03",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Sql.Database(Text.Combine({\"q83z\"}), \"db\")",
+    "forms": [
+      "\"q83z\"",
+      "q83z \""
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-10-04",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Sql.Database(\"s\", Text.Combine({\"Zorba Tavira 81184\"}))",
+    "forms": [
+      "Zorba Tavira 81184"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-10-05",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Web.Contents(\"https://a.example\", [Query = [code = Text.Combine({\"kept-word-Q7185\"})]])",
+    "forms": [
+      "kept-word-Q7185"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-10-06",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Web.Contents(Text.Combine({\"hunter2pass186\"}))",
+    "forms": [
+      "hunter2pass186"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-10-07",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Odbc.DataSource(\"dsn=x;pwd=\" & Text.Combine({\"value_100187\"}))",
+    "forms": [
+      "value_100187"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-10-08",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Record.AddField([], \"Password\", Text.Combine({\"q88z\"}))",
+    "forms": [
+      "\"q88z\"",
+      "q88z \""
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-10-09",
+    "kind": "query",
+    "at": "Quux",
+    "text": "[Session = Text.Combine({\"Zorba Tavira 81189\"})]",
+    "forms": [
+      "Zorba Tavira 81189"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-10-10",
+    "kind": "query",
+    "at": "Quux",
+    "text": "[ClientId = Text.Combine({\"kept-word-Q7190\"})]",
+    "forms": [
+      "kept-word-Q7190"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-10-11",
+    "kind": "query",
+    "at": "Quux",
+    "text": "[hmac = Text.Combine({\"hunter2pass191\"})]",
+    "forms": [
+      "hunter2pass191"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-10-12",
+    "kind": "query",
+    "at": "Quux",
+    "text": "{[Name = \"Password\", Value = Text.Combine({\"value_100192\"})]}",
+    "forms": [
+      "value_100192"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-10-13",
+    "kind": "query",
+    "at": "Quux",
+    "text": "[MotDePasse = Text.Combine({\"q93z\"})]",
+    "forms": [
+      "\"q93z\"",
+      "q93z \""
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-10-14",
+    "kind": "query",
+    "at": "Quux",
+    "text": "[PasswordProd = Text.Combine({\"Zorba Tavira 81194\"})]",
+    "forms": [
+      "Zorba Tavira 81194"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-10-15",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Sql.Database(\"s\", \"d\"){[Schema = Text.Combine({\"kept-word-Q7195\"}), Item = \"i\"]}",
+    "forms": [
+      "kept-word-Q7195"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-10-16",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Table.SelectRows(Visits, each [Town] <> Text.Combine({\"hunter2pass196\"}))",
+    "forms": [
+      "hunter2pass196"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-10-17",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Oracle.Database(Text.Combine({\"value_100197\"}) & \"/x@//host\")",
+    "forms": [
+      "value_100197"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-11-00",
+    "kind": "query",
+    "at": "Quux",
+    "text": "[Password = (\"\" & \"q98z\")]",
+    "forms": [
+      "\"q98z\"",
+      "q98z \""
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-11-01",
+    "kind": "query",
+    "at": "Quux",
+    "text": "[ApiKey = (\"\" & \"Zorba Tavira 81199\")]",
+    "forms": [
+      "Zorba Tavira 81199"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-11-02",
+    "kind": "query",
+    "at": "Quux",
+    "text": "[Headers = [Authorization = (\"\" & \"kept-word-Q7200\")]]",
+    "forms": [
+      "kept-word-Q7200"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-11-03",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Sql.Database((\"\" & \"hunter2pass201\"), \"db\")",
+    "forms": [
+      "hunter2pass201"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-11-04",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Sql.Database(\"s\", (\"\" & \"value_100202\"))",
+    "forms": [
+      "value_100202"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-11-05",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Web.Contents(\"https://a.example\", [Query = [code = (\"\" & \"q3z\")]])",
+    "forms": [
+      "\"q3z\"",
+      "q3z \""
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-11-06",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Web.Contents((\"\" & \"Zorba Tavira 81204\"))",
+    "forms": [
+      "Zorba Tavira 81204"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-11-07",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Odbc.DataSource(\"dsn=x;pwd=\" & (\"\" & \"kept-word-Q7205\"))",
+    "forms": [
+      "kept-word-Q7205"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-11-08",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Record.AddField([], \"Password\", (\"\" & \"hunter2pass206\"))",
+    "forms": [
+      "hunter2pass206"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-11-09",
+    "kind": "query",
+    "at": "Quux",
+    "text": "[Session = (\"\" & \"value_100207\")]",
+    "forms": [
+      "value_100207"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-11-10",
+    "kind": "query",
+    "at": "Quux",
+    "text": "[ClientId = (\"\" & \"q8z\")]",
+    "forms": [
+      "\"q8z\"",
+      "q8z \""
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-11-11",
+    "kind": "query",
+    "at": "Quux",
+    "text": "[hmac = (\"\" & \"Zorba Tavira 81209\")]",
+    "forms": [
+      "Zorba Tavira 81209"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-11-12",
+    "kind": "query",
+    "at": "Quux",
+    "text": "{[Name = \"Password\", Value = (\"\" & \"kept-word-Q7210\")]}",
+    "forms": [
+      "kept-word-Q7210"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-11-13",
+    "kind": "query",
+    "at": "Quux",
+    "text": "[MotDePasse = (\"\" & \"hunter2pass211\")]",
+    "forms": [
+      "hunter2pass211"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-11-14",
+    "kind": "query",
+    "at": "Quux",
+    "text": "[PasswordProd = (\"\" & \"value_100212\")]",
+    "forms": [
+      "value_100212"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-11-15",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Sql.Database(\"s\", \"d\"){[Schema = (\"\" & \"q13z\"), Item = \"i\"]}",
+    "forms": [
+      "\"q13z\"",
+      "q13z \""
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-11-16",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Table.SelectRows(Visits, each [Town] <> (\"\" & \"Zorba Tavira 81214\"))",
+    "forms": [
+      "Zorba Tavira 81214"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-11-17",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Oracle.Database((\"\" & \"kept-word-Q7215\") & \"/x@//host\")",
+    "forms": [
+      "kept-word-Q7215"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-12-00",
+    "kind": "query",
+    "at": "Quux",
+    "text": "[Password = Text.Trim(\" hunter2pass216 \")]",
+    "forms": [
+      "hunter2pass216"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-12-01",
+    "kind": "query",
+    "at": "Quux",
+    "text": "[ApiKey = Text.Trim(\" value_100217 \")]",
+    "forms": [
+      "value_100217"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-12-02",
+    "kind": "query",
+    "at": "Quux",
+    "text": "[Headers = [Authorization = Text.Trim(\" q18z \")]]",
+    "forms": [
+      "\"q18z\"",
+      "q18z \""
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-12-03",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Sql.Database(Text.Trim(\" Zorba Tavira 81219 \"), \"db\")",
+    "forms": [
+      "Zorba Tavira 81219"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-12-04",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Sql.Database(\"s\", Text.Trim(\" kept-word-Q7220 \"))",
+    "forms": [
+      "kept-word-Q7220"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-12-05",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Web.Contents(\"https://a.example\", [Query = [code = Text.Trim(\" hunter2pass221 \")]])",
+    "forms": [
+      "hunter2pass221"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-12-06",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Web.Contents(Text.Trim(\" value_100222 \"))",
+    "forms": [
+      "value_100222"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-12-07",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Odbc.DataSource(\"dsn=x;pwd=\" & Text.Trim(\" q23z \"))",
+    "forms": [
+      "\"q23z\"",
+      "q23z \""
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-12-08",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Record.AddField([], \"Password\", Text.Trim(\" Zorba Tavira 81224 \"))",
+    "forms": [
+      "Zorba Tavira 81224"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-12-09",
+    "kind": "query",
+    "at": "Quux",
+    "text": "[Session = Text.Trim(\" kept-word-Q7225 \")]",
+    "forms": [
+      "kept-word-Q7225"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-12-10",
+    "kind": "query",
+    "at": "Quux",
+    "text": "[ClientId = Text.Trim(\" hunter2pass226 \")]",
+    "forms": [
+      "hunter2pass226"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-12-11",
+    "kind": "query",
+    "at": "Quux",
+    "text": "[hmac = Text.Trim(\" value_100227 \")]",
+    "forms": [
+      "value_100227"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-12-12",
+    "kind": "query",
+    "at": "Quux",
+    "text": "{[Name = \"Password\", Value = Text.Trim(\" q28z \")]}",
+    "forms": [
+      "\"q28z\"",
+      "q28z \""
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-12-13",
+    "kind": "query",
+    "at": "Quux",
+    "text": "[MotDePasse = Text.Trim(\" Zorba Tavira 81229 \")]",
+    "forms": [
+      "Zorba Tavira 81229"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-12-14",
+    "kind": "query",
+    "at": "Quux",
+    "text": "[PasswordProd = Text.Trim(\" kept-word-Q7230 \")]",
+    "forms": [
+      "kept-word-Q7230"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-12-15",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Sql.Database(\"s\", \"d\"){[Schema = Text.Trim(\" hunter2pass231 \"), Item = \"i\"]}",
+    "forms": [
+      "hunter2pass231"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-12-16",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Table.SelectRows(Visits, each [Town] <> Text.Trim(\" value_100232 \"))",
+    "forms": [
+      "value_100232"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-query-12-17",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Oracle.Database(Text.Trim(\" q33z \") & \"/x@//host\")",
+    "forms": [
+      "\"q33z\"",
+      "q33z \""
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-odd-sql-identified",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Value.NativeQuery(Sql.Database(\"s\", \"d\"), \"CREATE USER a IDENTIFIED BY 'kept-word-Q7230'\")",
+    "forms": [
+      "kept-word-Q7230"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-odd-sql-compared",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Value.NativeQuery(Sql.Database(\"s\", \"d\"), \"select * from t where k = 'kept-word-Q7235'\")",
+    "forms": [
+      "kept-word-Q7235"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-odd-dashes",
+    "kind": "query",
+    "at": "Quux",
+    "text": "\"tool --password kept-word-Q7235\"",
+    "forms": [
+      "kept-word-Q7235"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-odd-oracle",
+    "kind": "query",
+    "at": "Quux",
+    "text": "\"scott/kept-word-Q7235@//host.example\"",
+    "forms": [
+      "kept-word-Q7235"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-odd-built-name",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Record.AddField([], \"Pass\" & \"word\", \"kept-word-Q7235\")",
+    "forms": [
+      "kept-word-Q7235"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-odd-lambda",
+    "kind": "query",
+    "at": "Quux",
+    "text": "List.Transform({\"kept-word-Q7235\"}, each [Password = _])",
+    "forms": [
+      "kept-word-Q7235"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-odd-rows",
+    "kind": "query",
+    "at": "Quux",
+    "text": "let t = #table({\"p\"}, {{\"kept-word-Q7240\"}}) in [Password = t{0}[p]]",
+    "forms": [
+      "kept-word-Q7240"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-odd-evaluated",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Expression.Evaluate(\"[Password = \" & \"\"\"kept-word-Q7240\"\"\" & \"]\")",
+    "forms": [
+      "kept-word-Q7240"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-odd-comment",
+    "kind": "query",
+    "at": "Quux",
+    "text": "1 // the word is kept-word-Q7240",
+    "forms": [
+      "kept-word-Q7240"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-odd-comment-pair",
+    "kind": "query",
+    "at": "Quux",
+    "text": "1 /* password: kept-word-Q7240 */",
+    "forms": [
+      "kept-word-Q7240"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-odd-bearer",
+    "kind": "query",
+    "at": "Quux",
+    "text": "1 // Bearer kept-word-Q7240",
+    "forms": [
+      "kept-word-Q7240"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-odd-soap",
+    "kind": "query",
+    "at": "Quux",
+    "text": "\"<Password>kept-word-Q7245</Password>\"",
+    "forms": [
+      "kept-word-Q7245"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-odd-braces",
+    "kind": "query",
+    "at": "Quux",
+    "text": "\"Driver={x};Pwd={kept-word-Q7245}\"",
+    "forms": [
+      "kept-word-Q7245"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-odd-structured",
+    "kind": "query",
+    "at": "Quux",
+    "text": "[protocol = \"tds\", address = [server = \"s\", schema = \"kept-word-Q7245\"]]",
+    "forms": [
+      "kept-word-Q7245"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-odd-shared",
+    "kind": "query",
+    "at": "Quux",
+    "text": "[Password = #shared[Kept]] meta [a = \"kept-word-Q7245\"]",
+    "forms": [
+      "kept-word-Q7245"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-odd-csv",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Csv.Document(\"u,kept-word-Q7245\"){0}[Column2]",
+    "forms": [
+      "kept-word-Q7245"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-odd-parameter",
+    "kind": "query",
+    "at": "Quux",
+    "text": "\"kept-word-Q7250\" meta [IsParameterQuery = true, Type = \"Text\"]",
+    "forms": [
+      "kept-word-Q7250"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-odd-list",
+    "kind": "query",
+    "at": "Quux",
+    "text": "\"a\" meta [IsParameterQuery = true, List = {\"a\", \"kept-word-Q7250\"}]",
+    "forms": [
+      "kept-word-Q7250"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-odd-unread",
+    "kind": "query",
+    "at": "Quux",
+    "text": "let a = \"kept-word-Q7250\", in",
+    "forms": [
+      "kept-word-Q7250"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-odd-each-field",
+    "kind": "query",
+    "at": "Quux",
+    "text": "List.Transform({[p = \"kept-word-Q7250\"]}, each [Password = [p]])",
+    "forms": [
+      "kept-word-Q7250"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-odd-number",
+    "kind": "query",
+    "at": "Quux",
+    "text": "[Password = 48151623]",
+    "forms": [
+      "48151623"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-odd-number-step",
+    "kind": "query",
+    "at": "Quux",
+    "text": "let p = 48151624 in [Password = Number.ToText(p)]",
+    "forms": [
+      "48151624"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-odd-number-short",
+    "kind": "query",
+    "at": "Quux",
+    "text": "[Password = Text.From(739)]",
+    "forms": [
+      "Text.From(739)"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-odd-base64",
+    "kind": "query",
+    "at": "Quux",
+    "text": "Binary.FromText(\"a2VwdC1pbi1iYXNlNjQ=\")",
+    "forms": [
+      "a2VwdC1pbi1iYXNlNjQ"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-odd-binary",
+    "kind": "query",
+    "at": "Quux",
+    "text": "#binary({107, 101, 112, 116})",
+    "forms": [
+      "107, 101, 112, 116"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-odd-deep",
+    "kind": "query",
+    "at": "Quux",
+    "text": "let a0 = \"kept-too-deep-1\", a1 = a0, a2 = a1, a3 = a2, a4 = a3, a5 = a4, a6 = a5, a7 = a6, a8 = a7, a9 = a8, a10 = a9, a11 = a10, a12 = a11, a13 = a12, a14 = a13, a15 = a14, a16 = a15, a17 = a16, a18 = a17, a19 = a18, a20 = a19, a21 = a20, a22 = a21, a23 = a22, a24 = a23, a25 = a24, a26 = a25, a27 = a26, a28 = a27, a29 = a28, a30 = a29, a31 = a30, a32 = a31, a33 = a32, a34 = a33, a35 = a34, a36 = a35, a37 = a36, a38 = a37, a39 = a38, a40 = a39, a41 = a40, a42 = a41, a43 = a42, a44 = a43, a45 = a44, a46 = a45, a47 = a46, a48 = a47, a49 = a48, a50 = a49, a51 = a50, a52 = a51, a53 = a52, a54 = a53, a55 = a54, a56 = a55, a57 = a56, a58 = a57, a59 = a58,  o = [Password = a59] in o",
+    "forms": [
+      "kept-too-deep-1"
+    ],
+    "words": [
+      "Quux"
+    ]
+  },
+  {
+    "id": "review-model-00",
+    "kind": "model",
+    "at": "/model/tables/0/description",
+    "text": "\"password=kept-word-Q70\"",
+    "forms": [
+      "kept-word-Q70"
+    ],
+    "words": [
+      "Visits"
+    ]
+  },
+  {
+    "id": "review-model-01",
+    "kind": "model",
+    "at": "/model/tables/0/description",
+    "text": "\"the word is kept-word-Q75\"",
+    "forms": [
+      "kept-word-Q75"
+    ],
+    "words": [
+      "Visits"
+    ]
+  },
+  {
+    "id": "review-model-02",
+    "kind": "model",
+    "at": "/model/tables/0/columns/0/description",
+    "text": "\"pwd: kept-word-Q710\"",
+    "forms": [
+      "kept-word-Q710"
+    ],
+    "words": [
+      "Visits"
+    ]
+  },
+  {
+    "id": "review-model-03",
+    "kind": "model",
+    "at": "/model/description",
+    "text": "\"Server=x;Password=kept-word-Q715\"",
+    "forms": [
+      "kept-word-Q715"
+    ],
+    "words": [
+      "model"
+    ]
+  },
+  {
+    "id": "review-model-04",
+    "kind": "model",
+    "at": "/model/tables/0/annotations",
+    "text": "[{\"name\": \"ApiKey\", \"value\": \"kept-word-Q720\"}]",
+    "forms": [
+      "kept-word-Q720"
+    ],
+    "words": [
+      "Visits"
+    ]
+  },
+  {
+    "id": "review-model-05",
+    "kind": "model",
+    "at": "/model/tables/0/annotations",
+    "text": "[{\"name\": \"State\", \"value\": \"{\\\"list\\\": [{\\\"setting\\\": \\\"password\\\", \\\"value\\\": \\\"kept-word-Q725\\\"}]}\"}]",
+    "forms": [
+      "kept-word-Q725"
+    ],
+    "words": [
+      "Visits"
+    ]
+  },
+  {
+    "id": "review-model-06",
+    "kind": "model",
+    "at": "/model/tables/0/annotations",
+    "text": "[{\"name\": \"State\", \"value\": \"<add key=\\\"Password\\\" value=\\\"kept-word-Q730\\\"/>\"}]",
+    "forms": [
+      "kept-word-Q730"
+    ],
+    "words": [
+      "Visits"
+    ]
+  },
+  {
+    "id": "review-model-07",
+    "kind": "model",
+    "at": "/model/tables/0/annotations",
+    "text": "[{\"name\": \"Old\", \"value\": \"let o = [Password = let a = 1 in \\\"kept-word-Q735\\\"] in o\"}]",
+    "forms": [
+      "kept-word-Q735"
+    ],
+    "words": [
+      "Visits"
+    ]
+  },
+  {
+    "id": "review-model-08",
+    "kind": "model",
+    "at": "/model/tables/0/annotations",
+    "text": "[{\"name\": \"Note\", \"value\": \"kept-word-Q740\"}]",
+    "forms": [
+      "kept-word-Q740"
+    ],
+    "words": [
+      "Visits"
+    ]
+  },
+  {
+    "id": "review-model-09",
+    "kind": "model",
+    "at": "/model/extendedProperties",
+    "text": "[{\"type\": \"string\", \"name\": \"clientSecret\", \"value\": \"kept-word-Q745\"}]",
+    "forms": [
+      "kept-word-Q745"
+    ],
+    "words": [
+      "model"
+    ]
+  },
+  {
+    "id": "review-model-10",
+    "kind": "model",
+    "at": "/model/tables/0/measures/0/expression",
+    "text": "\"1 // password=kept-word-Q750\"",
+    "forms": [
+      "kept-word-Q750"
+    ],
+    "words": [
+      "Footfall"
+    ]
+  },
+  {
+    "id": "review-model-11",
+    "kind": "model",
+    "at": "/model/tables/0/measures/0/expression",
+    "text": "\"1 -- pwd=kept-word-Q755\"",
+    "forms": [
+      "kept-word-Q755"
+    ],
+    "words": [
+      "Footfall"
+    ]
+  },
+  {
+    "id": "review-model-12",
+    "kind": "model",
+    "at": "/model/tables/0/measures/0/expression",
+    "text": "\"IF(1 = 1, \\\"x password=kept-word-Q760\\\")\"",
+    "forms": [
+      "kept-word-Q760"
+    ],
+    "words": [
+      "Footfall"
+    ]
+  },
+  {
+    "id": "review-model-13",
+    "kind": "model",
+    "at": "/model/tables/0/measures/0/expression",
+    "text": "\"VAR token = \\\"kept-word-Q765\\\" RETURN token\"",
+    "forms": [
+      "kept-word-Q765"
+    ],
+    "words": [
+      "Footfall"
+    ]
+  },
+  {
+    "id": "review-model-14",
+    "kind": "model",
+    "at": "/model/tables/0/measures/0/expression",
+    "text": "\"VAR token = IF(1 = 1, \\\"kept-word-Q770\\\") RETURN token\"",
+    "forms": [
+      "kept-word-Q770"
+    ],
+    "words": [
+      "Footfall"
+    ]
+  },
+  {
+    "id": "review-model-15",
+    "kind": "model",
+    "at": "/model/tables/0/measures/0/expression",
+    "text": "\"COUNTROWS(ROW(\\\"Password\\\", \\\"kept-word-Q775\\\"))\"",
+    "forms": [
+      "kept-word-Q775"
+    ],
+    "words": [
+      "Footfall"
+    ]
+  },
+  {
+    "id": "review-model-16",
+    "kind": "model",
+    "at": "/model/tables/0/measures/0/expression",
+    "text": "\"\\\"kept-word-Q780\\\"\"",
+    "forms": [
+      "kept-word-Q780"
+    ],
+    "words": [
+      "Footfall"
+    ]
+  },
+  {
+    "id": "review-model-17",
+    "kind": "model",
+    "at": "/model/tables/0/measures/-",
+    "text": "{\"name\": \"ApiKey\", \"expression\": \"\\\"kept-word-Q785\\\"\"}",
+    "forms": [
+      "kept-word-Q785"
+    ],
+    "words": [
+      "ApiKey"
+    ]
+  },
+  {
+    "id": "review-model-18",
+    "kind": "model",
+    "at": "/model/tables/0/measures/-",
+    "text": "{\"name\": \"pwd=kept-word-Q790\", \"expression\": \"1\"}",
+    "forms": [
+      "kept-word-Q790"
+    ],
+    "words": [
+      "Visits"
+    ]
+  },
+  {
+    "id": "review-model-19",
+    "kind": "model",
+    "at": "/model/roles",
+    "text": "[{\"name\": \"Readers\", \"modelPermission\": \"read\", \"members\": [{\"memberName\": \"kept-word-Q795@corp.example\"}]}]",
+    "forms": [
+      "kept-word-Q795"
+    ],
+    "words": [
+      "Readers"
+    ]
+  },
+  {
+    "id": "review-model-20",
+    "kind": "model",
+    "at": "/model/roles",
+    "text": "[{\"name\": \"Readers\", \"modelPermission\": \"read\", \"tablePermissions\": [{\"name\": \"Visits\", \"filterExpression\": \"USERPRINCIPALNAME() = \\\"kept-word-Q7100@corp.example\\\"\"}]}]",
+    "forms": [
+      "kept-word-Q7100"
+    ],
+    "words": [
+      "Readers"
+    ]
+  },
+  {
+    "id": "review-model-21",
+    "kind": "model",
+    "at": "/model/dataSources",
+    "text": "[{\"name\": \"Src\", \"connectionString\": \"Data Source=x;Password=kept-word-Q7105\"}]",
+    "forms": [
+      "kept-word-Q7105"
+    ],
+    "words": [
+      "Src",
+      "dataSources"
+    ]
+  },
+  {
+    "id": "review-model-22",
+    "kind": "model",
+    "at": "/model/dataSources",
+    "text": "[{\"type\": \"structured\", \"name\": \"Src\", \"connectionDetails\": {\"protocol\": \"tds\", \"address\": {\"server\": \"kept-word-Q7110\", \"database\": \"d\"}}}]",
+    "forms": [
+      "kept-word-Q7110"
+    ],
+    "words": [
+      "Src",
+      "dataSources"
+    ]
+  },
+  {
+    "id": "review-model-23",
+    "kind": "model",
+    "at": "/model/dataSources",
+    "text": "[{\"type\": \"structured\", \"name\": \"Src\", \"connectionDetails\": {\"protocol\": \"tds\", \"address\": {\"server\": \"s\", \"schema\": \"kept-word-Q7115\", \"object\": \"o\"}}}]",
+    "forms": [
+      "kept-word-Q7115"
+    ],
+    "words": [
+      "Src",
+      "dataSources"
+    ]
+  },
+  {
+    "id": "review-model-24",
+    "kind": "model",
+    "at": "/model/tables/-",
+    "text": "{\"name\": \"Made\", \"columns\": [{\"type\": \"calculatedTableColumn\", \"name\": \"a\", \"sourceColumn\": \"[a]\", \"dataType\": \"string\"}], \"partitions\": [{\"name\": \"Made\", \"source\": {\"type\": \"calculated\", \"expression\": \"DATATABLE(\\\"a\\\", STRING, {{\\\"kept-word-Q7120\\\"}})\"}}]}",
+    "forms": [
+      "kept-word-Q7120"
+    ],
+    "words": [
+      "Made"
+    ]
+  },
+  {
+    "id": "review-model-25",
+    "kind": "model",
+    "at": "/model/tables/0/description",
+    "text": "\"password=hunter2pass126\"",
+    "forms": [
+      "hunter2pass126"
+    ],
+    "words": [
+      "Visits"
+    ]
+  },
+  {
+    "id": "review-model-26",
+    "kind": "model",
+    "at": "/model/tables/0/description",
+    "text": "\"the word is hunter2pass131\"",
+    "forms": [
+      "hunter2pass131"
+    ],
+    "words": [
+      "Visits"
+    ]
+  },
+  {
+    "id": "review-model-27",
+    "kind": "model",
+    "at": "/model/tables/0/columns/0/description",
+    "text": "\"pwd: hunter2pass136\"",
+    "forms": [
+      "hunter2pass136"
+    ],
+    "words": [
+      "Visits"
+    ]
+  },
+  {
+    "id": "review-model-28",
+    "kind": "model",
+    "at": "/model/description",
+    "text": "\"Server=x;Password=hunter2pass141\"",
+    "forms": [
+      "hunter2pass141"
+    ],
+    "words": [
+      "model"
+    ]
+  },
+  {
+    "id": "review-model-29",
+    "kind": "model",
+    "at": "/model/tables/0/annotations",
+    "text": "[{\"name\": \"ApiKey\", \"value\": \"hunter2pass146\"}]",
+    "forms": [
+      "hunter2pass146"
+    ],
+    "words": [
+      "Visits"
+    ]
+  },
+  {
+    "id": "review-model-30",
+    "kind": "model",
+    "at": "/model/tables/0/annotations",
+    "text": "[{\"name\": \"State\", \"value\": \"{\\\"list\\\": [{\\\"setting\\\": \\\"password\\\", \\\"value\\\": \\\"hunter2pass151\\\"}]}\"}]",
+    "forms": [
+      "hunter2pass151"
+    ],
+    "words": [
+      "Visits"
+    ]
+  },
+  {
+    "id": "review-model-31",
+    "kind": "model",
+    "at": "/model/tables/0/annotations",
+    "text": "[{\"name\": \"State\", \"value\": \"<add key=\\\"Password\\\" value=\\\"hunter2pass156\\\"/>\"}]",
+    "forms": [
+      "hunter2pass156"
+    ],
+    "words": [
+      "Visits"
+    ]
+  },
+  {
+    "id": "review-model-32",
+    "kind": "model",
+    "at": "/model/tables/0/annotations",
+    "text": "[{\"name\": \"Old\", \"value\": \"let o = [Password = let a = 1 in \\\"hunter2pass161\\\"] in o\"}]",
+    "forms": [
+      "hunter2pass161"
+    ],
+    "words": [
+      "Visits"
+    ]
+  },
+  {
+    "id": "review-model-33",
+    "kind": "model",
+    "at": "/model/tables/0/annotations",
+    "text": "[{\"name\": \"Note\", \"value\": \"hunter2pass166\"}]",
+    "forms": [
+      "hunter2pass166"
+    ],
+    "words": [
+      "Visits"
+    ]
+  },
+  {
+    "id": "review-model-34",
+    "kind": "model",
+    "at": "/model/extendedProperties",
+    "text": "[{\"type\": \"string\", \"name\": \"clientSecret\", \"value\": \"hunter2pass171\"}]",
+    "forms": [
+      "hunter2pass171"
+    ],
+    "words": [
+      "model"
+    ]
+  },
+  {
+    "id": "review-model-35",
+    "kind": "model",
+    "at": "/model/tables/0/measures/0/expression",
+    "text": "\"1 // password=hunter2pass176\"",
+    "forms": [
+      "hunter2pass176"
+    ],
+    "words": [
+      "Footfall"
+    ]
+  },
+  {
+    "id": "review-model-36",
+    "kind": "model",
+    "at": "/model/tables/0/measures/0/expression",
+    "text": "\"1 -- pwd=hunter2pass181\"",
+    "forms": [
+      "hunter2pass181"
+    ],
+    "words": [
+      "Footfall"
+    ]
+  },
+  {
+    "id": "review-model-37",
+    "kind": "model",
+    "at": "/model/tables/0/measures/0/expression",
+    "text": "\"IF(1 = 1, \\\"x password=hunter2pass186\\\")\"",
+    "forms": [
+      "hunter2pass186"
+    ],
+    "words": [
+      "Footfall"
+    ]
+  },
+  {
+    "id": "review-model-38",
+    "kind": "model",
+    "at": "/model/tables/0/measures/0/expression",
+    "text": "\"VAR token = \\\"hunter2pass191\\\" RETURN token\"",
+    "forms": [
+      "hunter2pass191"
+    ],
+    "words": [
+      "Footfall"
+    ]
+  },
+  {
+    "id": "review-model-39",
+    "kind": "model",
+    "at": "/model/tables/0/measures/0/expression",
+    "text": "\"VAR token = IF(1 = 1, \\\"hunter2pass196\\\") RETURN token\"",
+    "forms": [
+      "hunter2pass196"
+    ],
+    "words": [
+      "Footfall"
+    ]
+  },
+  {
+    "id": "review-model-40",
+    "kind": "model",
+    "at": "/model/tables/0/measures/0/expression",
+    "text": "\"COUNTROWS(ROW(\\\"Password\\\", \\\"hunter2pass201\\\"))\"",
+    "forms": [
+      "hunter2pass201"
+    ],
+    "words": [
+      "Footfall"
+    ]
+  },
+  {
+    "id": "review-model-41",
+    "kind": "model",
+    "at": "/model/tables/0/measures/0/expression",
+    "text": "\"\\\"hunter2pass206\\\"\"",
+    "forms": [
+      "hunter2pass206"
+    ],
+    "words": [
+      "Footfall"
+    ]
+  },
+  {
+    "id": "review-model-42",
+    "kind": "model",
+    "at": "/model/tables/0/measures/-",
+    "text": "{\"name\": \"ApiKey\", \"expression\": \"\\\"hunter2pass211\\\"\"}",
+    "forms": [
+      "hunter2pass211"
+    ],
+    "words": [
+      "ApiKey"
+    ]
+  },
+  {
+    "id": "review-model-43",
+    "kind": "model",
+    "at": "/model/tables/0/measures/-",
+    "text": "{\"name\": \"pwd=hunter2pass216\", \"expression\": \"1\"}",
+    "forms": [
+      "hunter2pass216"
+    ],
+    "words": [
+      "Visits"
+    ]
+  },
+  {
+    "id": "review-model-44",
+    "kind": "model",
+    "at": "/model/roles",
+    "text": "[{\"name\": \"Readers\", \"modelPermission\": \"read\", \"members\": [{\"memberName\": \"hunter2pass221@corp.example\"}]}]",
+    "forms": [
+      "hunter2pass221"
+    ],
+    "words": [
+      "Readers"
+    ]
+  },
+  {
+    "id": "review-model-45",
+    "kind": "model",
+    "at": "/model/roles",
+    "text": "[{\"name\": \"Readers\", \"modelPermission\": \"read\", \"tablePermissions\": [{\"name\": \"Visits\", \"filterExpression\": \"USERPRINCIPALNAME() = \\\"hunter2pass226@corp.example\\\"\"}]}]",
+    "forms": [
+      "hunter2pass226"
+    ],
+    "words": [
+      "Readers"
+    ]
+  },
+  {
+    "id": "review-model-46",
+    "kind": "model",
+    "at": "/model/dataSources",
+    "text": "[{\"name\": \"Src\", \"connectionString\": \"Data Source=x;Password=hunter2pass231\"}]",
+    "forms": [
+      "hunter2pass231"
+    ],
+    "words": [
+      "Src",
+      "dataSources"
+    ]
+  },
+  {
+    "id": "review-model-47",
+    "kind": "model",
+    "at": "/model/dataSources",
+    "text": "[{\"type\": \"structured\", \"name\": \"Src\", \"connectionDetails\": {\"protocol\": \"tds\", \"address\": {\"server\": \"hunter2pass236\", \"database\": \"d\"}}}]",
+    "forms": [
+      "hunter2pass236"
+    ],
+    "words": [
+      "Src",
+      "dataSources"
+    ]
+  },
+  {
+    "id": "review-model-48",
+    "kind": "model",
+    "at": "/model/dataSources",
+    "text": "[{\"type\": \"structured\", \"name\": \"Src\", \"connectionDetails\": {\"protocol\": \"tds\", \"address\": {\"server\": \"s\", \"schema\": \"hunter2pass241\", \"object\": \"o\"}}}]",
+    "forms": [
+      "hunter2pass241"
+    ],
+    "words": [
+      "Src",
+      "dataSources"
+    ]
+  },
+  {
+    "id": "review-model-49",
+    "kind": "model",
+    "at": "/model/tables/-",
+    "text": "{\"name\": \"Made\", \"columns\": [{\"type\": \"calculatedTableColumn\", \"name\": \"a\", \"sourceColumn\": \"[a]\", \"dataType\": \"string\"}], \"partitions\": [{\"name\": \"Made\", \"source\": {\"type\": \"calculated\", \"expression\": \"DATATABLE(\\\"a\\\", STRING, {{\\\"hunter2pass246\\\"}})\"}}]}",
+    "forms": [
+      "hunter2pass246"
+    ],
+    "words": [
+      "Made"
+    ]
+  },
+  {
+    "id": "review-model-50",
+    "kind": "model",
+    "at": "/model/tables/0/description",
+    "text": "\"password=Zorba Tavira 81254\"",
+    "forms": [
+      "Zorba Tavira 81254"
+    ],
+    "words": [
+      "Visits"
+    ]
+  },
+  {
+    "id": "review-model-51",
+    "kind": "model",
+    "at": "/model/tables/0/description",
+    "text": "\"the word is Zorba Tavira 81259\"",
+    "forms": [
+      "Zorba Tavira 81259"
+    ],
+    "words": [
+      "Visits"
+    ]
+  },
+  {
+    "id": "review-model-52",
+    "kind": "model",
+    "at": "/model/tables/0/columns/0/description",
+    "text": "\"pwd: Zorba Tavira 81264\"",
+    "forms": [
+      "Zorba Tavira 81264"
+    ],
+    "words": [
+      "Visits"
+    ]
+  },
+  {
+    "id": "review-model-53",
+    "kind": "model",
+    "at": "/model/description",
+    "text": "\"Server=x;Password=Zorba Tavira 81269\"",
+    "forms": [
+      "Zorba Tavira 81269"
+    ],
+    "words": [
+      "model"
+    ]
+  },
+  {
+    "id": "review-model-54",
+    "kind": "model",
+    "at": "/model/tables/0/annotations",
+    "text": "[{\"name\": \"ApiKey\", \"value\": \"Zorba Tavira 81274\"}]",
+    "forms": [
+      "Zorba Tavira 81274"
+    ],
+    "words": [
+      "Visits"
+    ]
+  },
+  {
+    "id": "review-model-55",
+    "kind": "model",
+    "at": "/model/tables/0/annotations",
+    "text": "[{\"name\": \"State\", \"value\": \"{\\\"list\\\": [{\\\"setting\\\": \\\"password\\\", \\\"value\\\": \\\"Zorba Tavira 81279\\\"}]}\"}]",
+    "forms": [
+      "Zorba Tavira 81279"
+    ],
+    "words": [
+      "Visits"
+    ]
+  },
+  {
+    "id": "review-model-56",
+    "kind": "model",
+    "at": "/model/tables/0/annotations",
+    "text": "[{\"name\": \"State\", \"value\": \"<add key=\\\"Password\\\" value=\\\"Zorba Tavira 81284\\\"/>\"}]",
+    "forms": [
+      "Zorba Tavira 81284"
+    ],
+    "words": [
+      "Visits"
+    ]
+  },
+  {
+    "id": "review-model-57",
+    "kind": "model",
+    "at": "/model/tables/0/annotations",
+    "text": "[{\"name\": \"Old\", \"value\": \"let o = [Password = let a = 1 in \\\"Zorba Tavira 81289\\\"] in o\"}]",
+    "forms": [
+      "Zorba Tavira 81289"
+    ],
+    "words": [
+      "Visits"
+    ]
+  },
+  {
+    "id": "review-model-58",
+    "kind": "model",
+    "at": "/model/tables/0/annotations",
+    "text": "[{\"name\": \"Note\", \"value\": \"Zorba Tavira 81294\"}]",
+    "forms": [
+      "Zorba Tavira 81294"
+    ],
+    "words": [
+      "Visits"
+    ]
+  },
+  {
+    "id": "review-model-59",
+    "kind": "model",
+    "at": "/model/extendedProperties",
+    "text": "[{\"type\": \"string\", \"name\": \"clientSecret\", \"value\": \"Zorba Tavira 81299\"}]",
+    "forms": [
+      "Zorba Tavira 81299"
+    ],
+    "words": [
+      "model"
+    ]
+  },
+  {
+    "id": "review-model-60",
+    "kind": "model",
+    "at": "/model/tables/0/measures/0/expression",
+    "text": "\"1 // password=Zorba Tavira 81304\"",
+    "forms": [
+      "Zorba Tavira 81304"
+    ],
+    "words": [
+      "Footfall"
+    ]
+  },
+  {
+    "id": "review-model-61",
+    "kind": "model",
+    "at": "/model/tables/0/measures/0/expression",
+    "text": "\"1 -- pwd=Zorba Tavira 81309\"",
+    "forms": [
+      "Zorba Tavira 81309"
+    ],
+    "words": [
+      "Footfall"
+    ]
+  },
+  {
+    "id": "review-model-62",
+    "kind": "model",
+    "at": "/model/tables/0/measures/0/expression",
+    "text": "\"IF(1 = 1, \\\"x password=Zorba Tavira 81314\\\")\"",
+    "forms": [
+      "Zorba Tavira 81314"
+    ],
+    "words": [
+      "Footfall"
+    ]
+  },
+  {
+    "id": "review-model-63",
+    "kind": "model",
+    "at": "/model/tables/0/measures/0/expression",
+    "text": "\"VAR token = \\\"Zorba Tavira 81319\\\" RETURN token\"",
+    "forms": [
+      "Zorba Tavira 81319"
+    ],
+    "words": [
+      "Footfall"
+    ]
+  },
+  {
+    "id": "review-model-64",
+    "kind": "model",
+    "at": "/model/tables/0/measures/0/expression",
+    "text": "\"VAR token = IF(1 = 1, \\\"Zorba Tavira 81324\\\") RETURN token\"",
+    "forms": [
+      "Zorba Tavira 81324"
+    ],
+    "words": [
+      "Footfall"
+    ]
+  },
+  {
+    "id": "review-model-65",
+    "kind": "model",
+    "at": "/model/tables/0/measures/0/expression",
+    "text": "\"COUNTROWS(ROW(\\\"Password\\\", \\\"Zorba Tavira 81329\\\"))\"",
+    "forms": [
+      "Zorba Tavira 81329"
+    ],
+    "words": [
+      "Footfall"
+    ]
+  },
+  {
+    "id": "review-model-66",
+    "kind": "model",
+    "at": "/model/tables/0/measures/0/expression",
+    "text": "\"\\\"Zorba Tavira 81334\\\"\"",
+    "forms": [
+      "Zorba Tavira 81334"
+    ],
+    "words": [
+      "Footfall"
+    ]
+  },
+  {
+    "id": "review-model-67",
+    "kind": "model",
+    "at": "/model/tables/0/measures/-",
+    "text": "{\"name\": \"ApiKey\", \"expression\": \"\\\"Zorba Tavira 81339\\\"\"}",
+    "forms": [
+      "Zorba Tavira 81339"
+    ],
+    "words": [
+      "ApiKey"
+    ]
+  },
+  {
+    "id": "review-model-68",
+    "kind": "model",
+    "at": "/model/tables/0/measures/-",
+    "text": "{\"name\": \"pwd=Zorba Tavira 81344\", \"expression\": \"1\"}",
+    "forms": [
+      "Zorba Tavira 81344"
+    ],
+    "words": [
+      "Visits"
+    ]
+  },
+  {
+    "id": "review-model-69",
+    "kind": "model",
+    "at": "/model/roles",
+    "text": "[{\"name\": \"Readers\", \"modelPermission\": \"read\", \"members\": [{\"memberName\": \"Zorba Tavira 81349@corp.example\"}]}]",
+    "forms": [
+      "Zorba Tavira 81349"
+    ],
+    "words": [
+      "Readers"
+    ]
+  },
+  {
+    "id": "review-model-70",
+    "kind": "model",
+    "at": "/model/roles",
+    "text": "[{\"name\": \"Readers\", \"modelPermission\": \"read\", \"tablePermissions\": [{\"name\": \"Visits\", \"filterExpression\": \"USERPRINCIPALNAME() = \\\"Zorba Tavira 81354@corp.example\\\"\"}]}]",
+    "forms": [
+      "Zorba Tavira 81354"
+    ],
+    "words": [
+      "Readers"
+    ]
+  },
+  {
+    "id": "review-model-71",
+    "kind": "model",
+    "at": "/model/dataSources",
+    "text": "[{\"name\": \"Src\", \"connectionString\": \"Data Source=x;Password=Zorba Tavira 81359\"}]",
+    "forms": [
+      "Zorba Tavira 81359"
+    ],
+    "words": [
+      "Src",
+      "dataSources"
+    ]
+  },
+  {
+    "id": "review-model-72",
+    "kind": "model",
+    "at": "/model/dataSources",
+    "text": "[{\"type\": \"structured\", \"name\": \"Src\", \"connectionDetails\": {\"protocol\": \"tds\", \"address\": {\"server\": \"Zorba Tavira 81364\", \"database\": \"d\"}}}]",
+    "forms": [
+      "Zorba Tavira 81364"
+    ],
+    "words": [
+      "Src",
+      "dataSources"
+    ]
+  },
+  {
+    "id": "review-model-73",
+    "kind": "model",
+    "at": "/model/dataSources",
+    "text": "[{\"type\": \"structured\", \"name\": \"Src\", \"connectionDetails\": {\"protocol\": \"tds\", \"address\": {\"server\": \"s\", \"schema\": \"Zorba Tavira 81369\", \"object\": \"o\"}}}]",
+    "forms": [
+      "Zorba Tavira 81369"
+    ],
+    "words": [
+      "Src",
+      "dataSources"
+    ]
+  },
+  {
+    "id": "review-model-74",
+    "kind": "model",
+    "at": "/model/tables/-",
+    "text": "{\"name\": \"Made\", \"columns\": [{\"type\": \"calculatedTableColumn\", \"name\": \"a\", \"sourceColumn\": \"[a]\", \"dataType\": \"string\"}], \"partitions\": [{\"name\": \"Made\", \"source\": {\"type\": \"calculated\", \"expression\": \"DATATABLE(\\\"a\\\", STRING, {{\\\"Zorba Tavira 81374\\\"}})\"}}]}",
+    "forms": [
+      "Zorba Tavira 81374"
+    ],
+    "words": [
+      "Made"
+    ]
+  },
+  {
+    "id": "review-file-00",
+    "kind": "visual",
+    "at": "/visual/objects/general/0/properties/paragraphs/0/textRuns/0/value",
+    "text": "\"password=kept-word-Q7400\"",
+    "forms": [
+      "kept-word-Q7400"
+    ],
+    "words": [
+      "visual"
+    ]
+  },
+  {
+    "id": "review-file-01",
+    "kind": "visual",
+    "at": "/visual/objects/general/0/properties/paragraphs/0/textRuns/0/value",
+    "text": "\"kept-word-Q7405\"",
+    "forms": [
+      "kept-word-Q7405"
+    ],
+    "words": [
+      "visual"
+    ]
+  },
+  {
+    "id": "review-file-02",
+    "kind": "visual",
+    "at": "/visual/objects/settings",
+    "text": "[{\"properties\": {\"clientSecret\": {\"expr\": {\"Literal\": {\"Value\": \"'kept-word-Q7410'\"}}}}}]",
+    "forms": [
+      "kept-word-Q7410"
+    ],
+    "words": [
+      "visual"
+    ]
+  },
+  {
+    "id": "review-file-03",
+    "kind": "page",
+    "at": "/displayName",
+    "text": "\"token=kept-word-Q7415\"",
+    "forms": [
+      "kept-word-Q7415"
+    ],
+    "words": [
+      "page"
+    ]
+  },
+  {
+    "id": "review-file-04",
+    "kind": "report",
+    "at": "/annotations",
+    "text": "[{\"name\": \"vendorSecret\", \"value\": \"kept-word-Q7420\"}]",
+    "forms": [
+      "kept-word-Q7420"
+    ],
+    "words": [
+      "report"
+    ]
+  },
+  {
+    "id": "review-file-05",
+    "kind": "file",
+    "at": "Shop.Report/StaticResources/RegisteredResources/photo1.png",
+    "text": "\u0001PNG\u0000tEXtAuthor\u0000by kept-word-Q7425@made-up.example\u0000",
+    "forms": [
+      "kept-word-Q7425"
+    ],
+    "words": [
+      "photo1"
+    ]
+  },
+  {
+    "id": "review-file-06",
+    "kind": "file",
+    "at": "Shop.Report/StaticResources/RegisteredResources/photo2.png",
+    "text": "\u0001PNG\u0000\u0002kept-word-Q7430\u0002\u0000",
+    "forms": [
+      "kept-word-Q7430"
+    ],
+    "words": [
+      "photo2"
+    ]
+  },
+  {
+    "id": "review-file-07",
+    "kind": "file",
+    "at": "Shop.Report/StaticResources/RegisteredResources/kept-word-Q7435@made-up.example.png",
+    "text": "\u0001PNG",
+    "forms": [
+      "kept-word-Q7435"
+    ],
+    "words": [
+      "RegisteredResources",
+      "files"
+    ]
+  },
+  {
+    "id": "review-file-08",
+    "kind": "file",
+    "at": "Shop.Report/StaticResources/RegisteredResources/theme1.json",
+    "text": "{\"name\": \"a\", \"visualStyles\": {\"https://kept-word-Q7440.example/x\": {}}}",
+    "forms": [
+      "kept-word-Q7440"
+    ],
+    "words": [
+      "theme1"
+    ]
+  },
+  {
+    "id": "review-file-09",
+    "kind": "file",
+    "at": "Shop.Report/CustomVisuals/clock1/package.json",
+    "text": "{\"visual\": {\"name\": \"clock1\"}, \"apiKey\": \"kept-word-Q7445\"}",
+    "forms": [
+      "kept-word-Q7445"
+    ],
+    "words": [
+      "clock1"
+    ]
+  },
+  {
+    "id": "review-file-10",
+    "kind": "file",
+    "at": "Shop.Report/CustomVisuals/clock1/resources/clock1.js",
+    "text": "var password = 'kept-word-Q7450';",
+    "forms": [
+      "kept-word-Q7450"
+    ],
+    "words": [
+      "clock1"
+    ]
+  },
+  {
+    "id": "review-file-11",
+    "kind": "file",
+    "at": "Shop.SemanticModel/TMDLScripts/one.tmdl",
+    "text": "// pwd=kept-word-Q7455\ncreateOrReplace\n",
+    "forms": [
+      "kept-word-Q7455"
+    ],
+    "words": [
+      "one.tmdl"
+    ]
+  },
+  {
+    "id": "review-file-12",
+    "kind": "file",
+    "at": "Shop.SemanticModel/TMDLScripts/two.tmdl",
+    "text": "createOrReplace\n\n\tdataSource x\n\t\tpassword: kept-word-Q7460\n",
+    "forms": [
+      "kept-word-Q7460"
+    ],
+    "words": [
+      "two.tmdl"
+    ]
+  },
+  {
+    "id": "review-file-13",
+    "kind": "part",
+    "at": "Settings",
+    "text": "{\"Version\": 4, \"vendorApiKey\": \"kept-word-Q7465\"}",
+    "forms": [
+      "kept-word-Q7465"
+    ],
+    "words": [
+      "Settings"
+    ]
+  },
+  {
+    "id": "review-file-14",
+    "kind": "part",
+    "at": "Unheard.bin",
+    "text": "\u0001\u0000kept-word-Q7470\u0000",
+    "forms": [
+      "kept-word-Q7470"
+    ],
+    "words": [
+      "Unheard"
+    ]
+  },
+  {
+    "id": "review-file-15",
+    "kind": "part",
+    "at": "UnappliedChanges",
+    "text": "{\"queries\": [{\"name\": \"Quux\", \"text\": \"[Password = \\\"kept-word-Q7475\\\"]\"}]}",
+    "forms": [
+      "kept-word-Q7475"
+    ],
+    "words": [
+      "UnappliedChanges"
+    ]
+  },
+  {
+    "id": "review-file-16",
+    "kind": "mashup",
+    "at": "section",
+    "text": "section Section1;\r\n\r\nshared Quux = [Password = \"kept-word-Q7480\"];\r\n",
+    "forms": [
+      "kept-word-Q7480"
+    ],
+    "words": [
+      "DataMashup"
+    ]
+  },
+  {
+    "id": "review-file-17",
+    "kind": "mashup",
+    "at": "metadata",
+    "text": "<LocalPackageMetadataFile><Items><Item><ItemLocation><ItemPath>Section1/Quux</ItemPath></ItemLocation><StableEntries><Entry Type=\"Owner\" Value=\"kept-word-Q7485@corp.example\" /></StableEntries></Item></Items></LocalPackageMetadataFile>",
+    "forms": [
+      "kept-word-Q7485"
+    ],
+    "words": [
+      "DataMashup"
+    ]
+  },
+  {
+    "id": "review-file-18",
+    "kind": "visual",
+    "at": "/visual/objects/general/0/properties/paragraphs/0/textRuns/0/value",
+    "text": "\"password=hunter2pass491\"",
+    "forms": [
+      "hunter2pass491"
+    ],
+    "words": [
+      "visual"
+    ]
+  },
+  {
+    "id": "review-file-19",
+    "kind": "visual",
+    "at": "/visual/objects/general/0/properties/paragraphs/0/textRuns/0/value",
+    "text": "\"hunter2pass496\"",
+    "forms": [
+      "hunter2pass496"
+    ],
+    "words": [
+      "visual"
+    ]
+  },
+  {
+    "id": "review-file-20",
+    "kind": "visual",
+    "at": "/visual/objects/settings",
+    "text": "[{\"properties\": {\"clientSecret\": {\"expr\": {\"Literal\": {\"Value\": \"'hunter2pass501'\"}}}}}]",
+    "forms": [
+      "hunter2pass501"
+    ],
+    "words": [
+      "visual"
+    ]
+  },
+  {
+    "id": "review-file-21",
+    "kind": "page",
+    "at": "/displayName",
+    "text": "\"token=hunter2pass506\"",
+    "forms": [
+      "hunter2pass506"
+    ],
+    "words": [
+      "page"
+    ]
+  },
+  {
+    "id": "review-file-22",
+    "kind": "report",
+    "at": "/annotations",
+    "text": "[{\"name\": \"vendorSecret\", \"value\": \"hunter2pass511\"}]",
+    "forms": [
+      "hunter2pass511"
+    ],
+    "words": [
+      "report"
+    ]
+  },
+  {
+    "id": "review-file-23",
+    "kind": "file",
+    "at": "Shop.Report/StaticResources/RegisteredResources/photo1.png",
+    "text": "\u0001PNG\u0000tEXtAuthor\u0000by hunter2pass516@made-up.example\u0000",
+    "forms": [
+      "hunter2pass516"
+    ],
+    "words": [
+      "photo1"
+    ]
+  },
+  {
+    "id": "review-file-24",
+    "kind": "file",
+    "at": "Shop.Report/StaticResources/RegisteredResources/photo2.png",
+    "text": "\u0001PNG\u0000\u0002hunter2pass521\u0002\u0000",
+    "forms": [
+      "hunter2pass521"
+    ],
+    "words": [
+      "photo2"
+    ]
+  },
+  {
+    "id": "review-file-25",
+    "kind": "file",
+    "at": "Shop.Report/StaticResources/RegisteredResources/hunter2pass526@made-up.example.png",
+    "text": "\u0001PNG",
+    "forms": [
+      "hunter2pass526"
+    ],
+    "words": [
+      "RegisteredResources",
+      "files"
+    ]
+  },
+  {
+    "id": "review-file-26",
+    "kind": "file",
+    "at": "Shop.Report/StaticResources/RegisteredResources/theme1.json",
+    "text": "{\"name\": \"a\", \"visualStyles\": {\"https://hunter2pass531.example/x\": {}}}",
+    "forms": [
+      "hunter2pass531"
+    ],
+    "words": [
+      "theme1"
+    ]
+  },
+  {
+    "id": "review-file-27",
+    "kind": "file",
+    "at": "Shop.Report/CustomVisuals/clock1/package.json",
+    "text": "{\"visual\": {\"name\": \"clock1\"}, \"apiKey\": \"hunter2pass536\"}",
+    "forms": [
+      "hunter2pass536"
+    ],
+    "words": [
+      "clock1"
+    ]
+  },
+  {
+    "id": "review-file-28",
+    "kind": "file",
+    "at": "Shop.Report/CustomVisuals/clock1/resources/clock1.js",
+    "text": "var password = 'hunter2pass541';",
+    "forms": [
+      "hunter2pass541"
+    ],
+    "words": [
+      "clock1"
+    ]
+  },
+  {
+    "id": "review-file-29",
+    "kind": "file",
+    "at": "Shop.SemanticModel/TMDLScripts/one.tmdl",
+    "text": "// pwd=hunter2pass546\ncreateOrReplace\n",
+    "forms": [
+      "hunter2pass546"
+    ],
+    "words": [
+      "one.tmdl"
+    ]
+  },
+  {
+    "id": "review-file-30",
+    "kind": "file",
+    "at": "Shop.SemanticModel/TMDLScripts/two.tmdl",
+    "text": "createOrReplace\n\n\tdataSource x\n\t\tpassword: hunter2pass551\n",
+    "forms": [
+      "hunter2pass551"
+    ],
+    "words": [
+      "two.tmdl"
+    ]
+  },
+  {
+    "id": "review-file-31",
+    "kind": "part",
+    "at": "Settings",
+    "text": "{\"Version\": 4, \"vendorApiKey\": \"hunter2pass556\"}",
+    "forms": [
+      "hunter2pass556"
+    ],
+    "words": [
+      "Settings"
+    ]
+  },
+  {
+    "id": "review-file-32",
+    "kind": "part",
+    "at": "Unheard.bin",
+    "text": "\u0001\u0000hunter2pass561\u0000",
+    "forms": [
+      "hunter2pass561"
+    ],
+    "words": [
+      "Unheard"
+    ]
+  },
+  {
+    "id": "review-file-33",
+    "kind": "part",
+    "at": "UnappliedChanges",
+    "text": "{\"queries\": [{\"name\": \"Quux\", \"text\": \"[Password = \\\"hunter2pass566\\\"]\"}]}",
+    "forms": [
+      "hunter2pass566"
+    ],
+    "words": [
+      "UnappliedChanges"
+    ]
+  },
+  {
+    "id": "review-file-34",
+    "kind": "mashup",
+    "at": "section",
+    "text": "section Section1;\r\n\r\nshared Quux = [Password = \"hunter2pass571\"];\r\n",
+    "forms": [
+      "hunter2pass571"
+    ],
+    "words": [
+      "DataMashup"
+    ]
+  },
+  {
+    "id": "review-file-35",
+    "kind": "mashup",
+    "at": "metadata",
+    "text": "<LocalPackageMetadataFile><Items><Item><ItemLocation><ItemPath>Section1/Quux</ItemPath></ItemLocation><StableEntries><Entry Type=\"Owner\" Value=\"hunter2pass576@corp.example\" /></StableEntries></Item></Items></LocalPackageMetadataFile>",
+    "forms": [
+      "hunter2pass576"
+    ],
+    "words": [
+      "DataMashup"
+    ]
+  },
+  {
+    "id": "review-file-36",
+    "kind": "visual",
+    "at": "/visual/objects/general/0/properties/paragraphs/0/textRuns/0/value",
+    "text": "\"password=Zorba-Tavira-81584\"",
+    "forms": [
+      "Zorba-Tavira-81584"
+    ],
+    "words": [
+      "visual"
+    ]
+  },
+  {
+    "id": "review-file-37",
+    "kind": "visual",
+    "at": "/visual/objects/general/0/properties/paragraphs/0/textRuns/0/value",
+    "text": "\"Zorba-Tavira-81589\"",
+    "forms": [
+      "Zorba-Tavira-81589"
+    ],
+    "words": [
+      "visual"
+    ]
+  },
+  {
+    "id": "review-file-38",
+    "kind": "visual",
+    "at": "/visual/objects/settings",
+    "text": "[{\"properties\": {\"clientSecret\": {\"expr\": {\"Literal\": {\"Value\": \"'Zorba-Tavira-81594'\"}}}}}]",
+    "forms": [
+      "Zorba-Tavira-81594"
+    ],
+    "words": [
+      "visual"
+    ]
+  },
+  {
+    "id": "review-file-39",
+    "kind": "page",
+    "at": "/displayName",
+    "text": "\"token=Zorba-Tavira-81599\"",
+    "forms": [
+      "Zorba-Tavira-81599"
+    ],
+    "words": [
+      "page"
+    ]
+  },
+  {
+    "id": "review-file-40",
+    "kind": "report",
+    "at": "/annotations",
+    "text": "[{\"name\": \"vendorSecret\", \"value\": \"Zorba-Tavira-81604\"}]",
+    "forms": [
+      "Zorba-Tavira-81604"
+    ],
+    "words": [
+      "report"
+    ]
+  },
+  {
+    "id": "review-file-41",
+    "kind": "file",
+    "at": "Shop.Report/StaticResources/RegisteredResources/photo1.png",
+    "text": "\u0001PNG\u0000tEXtAuthor\u0000by Zorba-Tavira-81609@made-up.example\u0000",
+    "forms": [
+      "Zorba-Tavira-81609"
+    ],
+    "words": [
+      "photo1"
+    ]
+  },
+  {
+    "id": "review-file-42",
+    "kind": "file",
+    "at": "Shop.Report/StaticResources/RegisteredResources/photo2.png",
+    "text": "\u0001PNG\u0000\u0002Zorba-Tavira-81614\u0002\u0000",
+    "forms": [
+      "Zorba-Tavira-81614"
+    ],
+    "words": [
+      "photo2"
+    ]
+  },
+  {
+    "id": "review-file-43",
+    "kind": "file",
+    "at": "Shop.Report/StaticResources/RegisteredResources/Zorba-Tavira-81619@made-up.example.png",
+    "text": "\u0001PNG",
+    "forms": [
+      "Zorba-Tavira-81619"
+    ],
+    "words": [
+      "RegisteredResources",
+      "files"
+    ]
+  },
+  {
+    "id": "review-file-44",
+    "kind": "file",
+    "at": "Shop.Report/StaticResources/RegisteredResources/theme1.json",
+    "text": "{\"name\": \"a\", \"visualStyles\": {\"https://Zorba-Tavira-81624.example/x\": {}}}",
+    "forms": [
+      "Zorba-Tavira-81624"
+    ],
+    "words": [
+      "theme1"
+    ]
+  },
+  {
+    "id": "review-file-45",
+    "kind": "file",
+    "at": "Shop.Report/CustomVisuals/clock1/package.json",
+    "text": "{\"visual\": {\"name\": \"clock1\"}, \"apiKey\": \"Zorba-Tavira-81629\"}",
+    "forms": [
+      "Zorba-Tavira-81629"
+    ],
+    "words": [
+      "clock1"
+    ]
+  },
+  {
+    "id": "review-file-46",
+    "kind": "file",
+    "at": "Shop.Report/CustomVisuals/clock1/resources/clock1.js",
+    "text": "var password = 'Zorba-Tavira-81634';",
+    "forms": [
+      "Zorba-Tavira-81634"
+    ],
+    "words": [
+      "clock1"
+    ]
+  },
+  {
+    "id": "review-file-47",
+    "kind": "file",
+    "at": "Shop.SemanticModel/TMDLScripts/one.tmdl",
+    "text": "// pwd=Zorba-Tavira-81639\ncreateOrReplace\n",
+    "forms": [
+      "Zorba-Tavira-81639"
+    ],
+    "words": [
+      "one.tmdl"
+    ]
+  },
+  {
+    "id": "review-file-48",
+    "kind": "file",
+    "at": "Shop.SemanticModel/TMDLScripts/two.tmdl",
+    "text": "createOrReplace\n\n\tdataSource x\n\t\tpassword: Zorba-Tavira-81644\n",
+    "forms": [
+      "Zorba-Tavira-81644"
+    ],
+    "words": [
+      "two.tmdl"
+    ]
+  },
+  {
+    "id": "review-file-49",
+    "kind": "part",
+    "at": "Settings",
+    "text": "{\"Version\": 4, \"vendorApiKey\": \"Zorba-Tavira-81649\"}",
+    "forms": [
+      "Zorba-Tavira-81649"
+    ],
+    "words": [
+      "Settings"
+    ]
+  },
+  {
+    "id": "review-file-50",
+    "kind": "part",
+    "at": "Unheard.bin",
+    "text": "\u0001\u0000Zorba-Tavira-81654\u0000",
+    "forms": [
+      "Zorba-Tavira-81654"
+    ],
+    "words": [
+      "Unheard"
+    ]
+  },
+  {
+    "id": "review-file-51",
+    "kind": "part",
+    "at": "UnappliedChanges",
+    "text": "{\"queries\": [{\"name\": \"Quux\", \"text\": \"[Password = \\\"Zorba-Tavira-81659\\\"]\"}]}",
+    "forms": [
+      "Zorba-Tavira-81659"
+    ],
+    "words": [
+      "UnappliedChanges"
+    ]
+  },
+  {
+    "id": "review-file-52",
+    "kind": "mashup",
+    "at": "section",
+    "text": "section Section1;\r\n\r\nshared Quux = [Password = \"Zorba-Tavira-81664\"];\r\n",
+    "forms": [
+      "Zorba-Tavira-81664"
+    ],
+    "words": [
+      "DataMashup"
+    ]
+  },
+  {
+    "id": "review-file-53",
+    "kind": "mashup",
+    "at": "metadata",
+    "text": "<LocalPackageMetadataFile><Items><Item><ItemLocation><ItemPath>Section1/Quux</ItemPath></ItemLocation><StableEntries><Entry Type=\"Owner\" Value=\"Zorba-Tavira-81669@corp.example\" /></StableEntries></Item></Items></LocalPackageMetadataFile>",
+    "forms": [
+      "Zorba-Tavira-81669"
+    ],
+    "words": [
+      "DataMashup"
+    ]
+  },
+  {
+    "id": "review-file-54",
+    "kind": "visual",
+    "at": "/visual/objects/general/0/properties/paragraphs/0/textRuns/0/value",
+    "text": "\"password=kept-word-Q7670\"",
+    "forms": [
+      "kept-word-Q7670"
+    ],
+    "words": [
+      "visual"
+    ]
+  }
+]

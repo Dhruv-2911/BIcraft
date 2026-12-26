@@ -662,10 +662,16 @@ fn a_redacted_copy_hides_the_query_a_policy_holds() {
         !text.contains("finance-prod-01") && !text.contains("PayrollLedger"),
         "{text}"
     );
-    assert!(
-        text.contains("Sql.Database") && text.contains("RangeStart"),
-        "{text}"
-    );
+    // the policy stays, with a query that gives the table's columns, and so do its two parameters
+    assert!(!text.contains("Sql.Database"), "{text}");
+    for kept in [
+        "refreshPolicy",
+        "sourceExpression",
+        "#table(type table [",
+        "RangeStart",
+    ] {
+        assert!(text.contains(kept), "{kept}: {text}");
+    }
 }
 
 /// The address a source's query reads.

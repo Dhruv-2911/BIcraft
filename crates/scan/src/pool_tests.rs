@@ -323,3 +323,27 @@ fn pool_rows_per_thread_follow_the_wake_cost() {
     }
     println!("wake round trip {} ns, {r} rows per worker", wake_round_trip_ns());
 }
+
+/// The first loop of a process that asks how many rows are worth a worker may be one that a task of another loop
+/// starts, on every worker at once: none of them waits for the others.
+#[test]
+fn pool_rows_per_thread_asked_first_inside_a_loop_do_not_wait() {
+    let (done, ended) = std::sync::mpsc::channel();
+    std::thread::spawn(move || {
+        for _ in 0..20 {
+            let fresh = std::sync::OnceLock::new();
+            let inside = map(8, |_| {
+                std::thread::sleep(Duration::from_millis(1));
+                crate::rows_measured(&fresh)
+            });
+            assert!(inside.is_some_and(|all| all.iter().all(|r| *r >= 1 << 16)));
+            assert!(fresh.get().is_none() && crate::rows_measured(&fresh) >= 1 << 16);
+            assert!(fresh.get().is_some());
+        }
+        let _ = done.send(());
+    });
+    assert!(
+        ended.recv_timeout(Duration::from_secs(60)).is_ok(),
+        "the loops wait for one another"
+    );
+}

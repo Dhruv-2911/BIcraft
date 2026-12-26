@@ -56,14 +56,14 @@ fn redact_screenshots() {
             "en-US",
             "light",
             Brightness::Light,
-            "Replace the stored text values too (PBIX)",
+            "Replace the stored text values too (numbers and dates are kept)",
             "Choose where…",
         ),
         (
             "en-US",
             "dark",
             Brightness::Dark,
-            "Replace the stored text values too (PBIX)",
+            "Replace the stored text values too (numbers and dates are kept)",
             "Choose where…",
         ),
         (

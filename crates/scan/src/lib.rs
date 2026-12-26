@@ -100,7 +100,16 @@ fn env_rows(key: &str) -> Option<usize> {
 /// ~120 µs in a WSL 2 VM (128 Ki rows).
 fn rows_per_thread() -> usize {
     static T: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
-    *T.get_or_init(|| {
+    rows_measured(&T)
+}
+
+/// [`rows_per_thread`], measured in `t`; one morsel for a loop started by a task of another, as long as nothing is
+/// measured: the pool's workers would wait for the measure, and the measure for them.
+fn rows_measured(t: &std::sync::OnceLock<usize>) -> usize {
+    if t.get().is_none() && pool::is_inside() {
+        return ROWS_PER_THREAD;
+    }
+    *t.get_or_init(|| {
         env_rows("BICRAFT_SCAN_ROWS_PER_THREAD").unwrap_or_else(|| {
             let rt = usize::try_from(pool::wake_round_trip_ns()).unwrap_or(usize::MAX);
             rt.checked_next_power_of_two()

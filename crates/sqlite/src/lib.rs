@@ -40,7 +40,11 @@ mod header;
 mod journal;
 mod record;
 mod schema;
+#[cfg(test)]
+#[path = "../../../testsupport/tempdir.rs"]
+mod tempdir;
 mod wal;
+mod wipe;
 mod write;
 
 pub use blocks::Blocks;
@@ -51,6 +55,7 @@ pub use journal::apply_journal;
 pub use record::{Row, Value, ValueRef};
 pub use schema::{Affinity, ColumnInfo, Generated, TableInfo, TableKind};
 pub use wal::apply_wal;
+pub use wipe::wipe_free_space;
 pub use write::{DatabaseBuilder, rewrite};
 
 /// Everything that can go wrong while reading a database file.

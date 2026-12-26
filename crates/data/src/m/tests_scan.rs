@@ -164,7 +164,15 @@ fn placed_literals_know_what_is_around_them() {
         ]
     );
     assert_eq!(around("no"), [b("T"), c("Table.SelectRows")]);
+    // a text after a `let` within a field is still the field's (G460)
+    let m = "[Password = let a = \"in\", b = [c = 1] in \"after\" & Text.From(a), User = \"u\"]";
+    let list = placed(m, &Limits::default()).unwrap();
+    let around = |v: &str| list.iter().find(|p| p.value == v).unwrap().around.clone();
+    assert_eq!(around("after"), [f("Password")]);
+    assert_eq!(around("in"), [f("Password"), b("a")]);
+    assert_eq!(around("u"), [f("User")]);
     assert!(placed(&"(".repeat(100_000), &Limits::default()).is_err());
+    assert!(placed(&"let ".repeat(100_000), &Limits::default()).is_err());
     assert_eq!(
         comments(
             "// a \"x\"\nlet /* b\n c */ s = \"// no\" in s // end",

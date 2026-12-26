@@ -115,9 +115,9 @@ read and points them to another folder, server or database; named profiles of a 
 `bicraft.tests.yaml`, with JUnit or SARIF output ([ci-tests.md](ci-tests.md)); `bicraft-cli diff`
 compares two models and reports, and `bicraft-cli merge` (also a git merge driver) merges two
 people's changes to a project by object and property, marks what both changed, and says what the two
-break together ([diff.md](diff.md#merging-branches)); `file.redact` writes a copy without
-connection details, credentials, accounts, paths and, on request, text values, every other byte kept, and
-lists first what would go (`dry_run`).
+break together ([diff.md](diff.md#merging-branches)); `file.redact` writes a copy without the
+text of the queries, comments, descriptions, connection details and, on request, text values, its measures and
+visuals giving the same values, and lists with its place what it kept and nobody checked.
 
 ## Supported formats
 

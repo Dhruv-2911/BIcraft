@@ -10,6 +10,51 @@ files.
 
 ## [Unreleased]
 
+## [0.15.2] - 2026-12-26
+
+A corrective version: 0.15.1, the redacted copy made another way (`bicraft-cli redact`, `file.redact`, File > Export >
+Redact a copy), and one wait that could last for ever. A model's documentation with its queries redacted (`model.document`,
+`m_source: "redact"`) uses the same search, so it replaces more than in 0.15.1; what the search does not recognise stays in it (G882).
+
+**Who is concerned.** Anyone who gave a redacted copy to somebody else, whatever the version that made it. **What to do.** Make the
+copy again with this version, and read the lists it gives before you share it. If the earlier copy left your hands, change the passwords and keys that the
+queries of the file hold, and, for a copy made from a project (`.pbip`), consider that its reader may have rows you had removed since.
+
+### Changed
+
+- The redacted copy keeps what is known to be harmless and leaves out or lists the rest, where it looked for what a secret looks like. The
+  text of the queries and parameters is no longer in it (each gives the same columns and types, and does not refresh), nor are the comments of
+  the formulas, the descriptions, the annotations of tools, the settings of the data sources, the synonyms of Q&A and a project's script tabs. The
+  stored rows, the names, the formulas and the report stay: measures and visuals give the same values (G876).
+- The answer of `file.redact` says what was left out (`left_out`), what is kept on purpose (`check.kept`) and what is kept and checked by nobody, each with
+  its place (`check.unchecked`): stored rows, texts of formulas and of the report, pictures, fonts, custom visuals. `check.summary`
+  is their number by kind, what is most likely to tell something first. `verified` is always `false`
+  and `check.survivors` is gone, since no reading proves that a copy holds no secret; the app and the command line say so (G876).
+- With the stored text values replaced (`--data`), the answer says what is kept: numbers, dates, logical values, names and pictures; the texts of
+  the roles' filters are replaced too (G876).
+
+### Security
+
+- A redacted copy could keep a password, a key or the address of a source, depending on how its query was written, and say that it was verified. Its
+  queries are no longer in it (G876).
+- The redacted copy of a file that Power BI Desktop saved kept the path of a folder of the computer that saved it, which has the name of its user, in the
+  stored data. It is replaced (G876).
+- The redacted copy of a project had the rows of an older refresh when a later one had read newer rows. It now has the newest rows
+  of each table, and none that a later refresh by BIcraft took out (G877).
+- With the stored text values replaced (`--data`), those of a table with an incremental refresh policy were kept. They are replaced too, and a
+  table whose texts cannot be is named (G876).
+- The copy no longer keeps the old versions beside a project's files (a `.bak`, a hidden folder, the model in its other form), nor what the metadata
+  database of a file keeps of deleted rows (G876).
+
+### Fixed
+
+- A PBIX of several tables could be refused with "the redacted copy does not hold the same model" (G876).
+- A password joined from two pieces, a source called by one of the files' own words (`data`, `model`, `server`), or an account that is the name of a
+  property stopped the redacted copy with "survives in the copy" (G876).
+- Files with thousands of addresses are redacted in seconds; they took minutes (G876).
+- The first question of a process could wait for ever when it came from several threads at once, while the cost of waking a thread was being
+  measured (G829).
+
 ## [0.15.1] - 2026-12-26
 
 A corrective version: 0.15.0 and the corrections below, nothing else. The wrong figures of
@@ -2795,7 +2840,8 @@ Archives for Windows x64 and Linux x64 (glibc 2.35 or newer) with `SHA256SUMS`.
 - Many details still to be compared with Power BI Desktop ([docs/gaps.md](docs/gaps.md)).
 - The binaries are not code-signed.
 
-[Unreleased]: https://github.com/digorpeptra/BIcraft/compare/v0.15.1...HEAD
+[Unreleased]: https://github.com/digorpeptra/BIcraft/compare/v0.15.2...HEAD
+[0.15.2]: https://github.com/digorpeptra/BIcraft/releases/tag/v0.15.2
 [0.15.1]: https://github.com/digorpeptra/BIcraft/releases/tag/v0.15.1
 [0.15.0]: https://github.com/digorpeptra/BIcraft/releases/tag/v0.15.0
 [0.14.0]: https://github.com/digorpeptra/BIcraft/releases/tag/v0.14.0

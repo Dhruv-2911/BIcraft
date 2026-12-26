@@ -28,12 +28,12 @@ fn utf16(s: &str) -> Vec<u8> {
     s.encode_utf16().flat_map(u16::to_le_bytes).collect()
 }
 
-fn contains(hay: &[u8], needle: &[u8]) -> bool {
+pub(crate) fn contains(hay: &[u8], needle: &[u8]) -> bool {
     hay.windows(needle.len()).any(|w| w == needle)
 }
 
 /// Every byte of a written copy: the files, each package part, the decompressed DataModel.
-fn all_bytes(path: &Path) -> Vec<(String, Vec<u8>)> {
+pub(crate) fn all_bytes(path: &Path) -> Vec<(String, Vec<u8>)> {
     let mut out = Vec::new();
     let mut stack = vec![path.to_path_buf()];
     while let Some(p) = stack.pop() {
@@ -72,7 +72,7 @@ fn all_bytes(path: &Path) -> Vec<(String, Vec<u8>)> {
     out
 }
 
-fn assert_clean(path: &Path, secrets: &[&str]) {
+pub(crate) fn assert_clean(path: &Path, secrets: &[&str]) {
     let all = all_bytes(path);
     assert!(!all.is_empty());
     for (what, bytes) in &all {
@@ -144,6 +144,22 @@ fn shop_pbix(dir: &Path, host_in_data: bool) -> PathBuf {
     pbix
 }
 
+/// How many of `code` the answer says the copy leaves out.
+pub(crate) fn left_out(r: &Value, code: &str) -> u64 {
+    let all = r["left_out"].as_array().unwrap().iter();
+    all.filter(|x| x["code"] == code)
+        .map(|x| x["count"].as_u64().unwrap())
+        .sum()
+}
+
+/// Whether the answer lists `code` at a place that holds `place`.
+pub(crate) fn listed(r: &Value, code: &str, place: &str) -> bool {
+    ["kept", "unchecked"]
+        .iter()
+        .flat_map(|k| r["check"][k].as_array().unwrap())
+        .any(|x| x["code"] == code && x["place"].as_str().unwrap().contains(place))
+}
+
 fn rows(s: &mut Session, table: &str) -> Value {
     run(s, "table.rows", json!({"table": table}))
 }
@@ -158,14 +174,14 @@ fn a_redacted_pbix_keeps_no_secret_and_its_data() {
     let out = dir.join("Shop (redacted).pbix");
     let mut s = Session::new();
     let r = run(&mut s, "file.redact", json!({"path": pbix, "out": out}));
-    assert!(r["redacted"].as_u64().unwrap() >= 5, "{r}");
-    assert_eq!(r["verified"]["survivors"], 0);
+    assert_eq!(left_out(&r, "queries"), 5, "{r}");
+    assert_eq!(r["verified"], false, "nothing proves a copy");
     assert!(
         !r.to_string().contains("hunter2pass"),
         "the result names no secret"
     );
     assert_clean(&out, SECRETS);
-    // the data is kept, the query's path is a placeholder, the copy opens
+    // the data is kept, the queries give the same columns and nothing else, the copy opens
     let mut back = Session::new();
     run(&mut back, "file.open", json!({"path": out}));
     let page = rows(&mut back, "Sales");
@@ -179,17 +195,26 @@ fn a_redacted_pbix_keeps_no_secret_and_its_data() {
         .expression
         .clone()
         .unwrap();
-    assert!(q.contains("C:\\redacted\\path_") && q.contains(".csv"), "{q}");
-    let warehouse = &m
-        .expressions
-        .iter()
-        .find(|e| e.name == "Warehouse")
-        .unwrap()
-        .expression;
-    assert!(
-        warehouse.contains("Sql.Database(Server, \"database_"),
-        "{warehouse}"
+    assert_eq!(
+        q,
+        "#table(type table [#\"City\" = text, #\"Amount\" = Int64.Type], {})"
     );
+    let shared = |n: &str| {
+        m.expressions
+            .iter()
+            .find(|e| e.name == n)
+            .unwrap()
+            .expression
+            .clone()
+    };
+    assert_eq!(shared("Warehouse"), "null");
+    let server = shared("Server");
+    assert!(
+        server.contains("IsParameterQuery=true") && server.contains("Type=\"Text\""),
+        "a parameter stays one, of its type: {server}"
+    );
+    // what is kept is said, with its place
+    assert!(listed(&r, "rows", "Sales"), "{r}");
     // stable: the same input gives the same placeholders
     let again = dir.join("again.pbix");
     let r2 = run(&mut s, "file.redact", json!({"path": pbix, "out": again}));
@@ -265,7 +290,7 @@ fn a_redacted_project_keeps_no_secret_in_any_file() {
         "file.redact",
         json!({"path": src.join("Hub.pbip"), "out": red.join("Hub.pbip")}),
     );
-    assert_eq!(r["verified"]["survivors"], 0, "{r}");
+    assert_eq!(r["verified"], false, "{r}");
     assert!(assert_found(&src, "fileserver-secret"));
     assert_clean(
         &red,
@@ -307,8 +332,7 @@ fn bad_parameters_are_errors() {
 }
 
 /// G104: the names an item access navigates to (`Source{[Name = "db"]}`, `{[Schema, Item]}`)
-/// are placeholders even when no source argument holds them, and so are the paths written in a
-/// sentence.
+/// go with the queries, and the paths written in a sentence are placeholders.
 #[test]
 fn navigation_names_and_paths_in_sentences_are_redacted() {
     let dir = TempDir::new("redact-nav");
@@ -363,17 +387,6 @@ fn navigation_names_and_paths_in_sentences_are_redacted() {
     let mut back = Session::new();
     run(&mut back, "file.open", json!({"path": red.join("Nav.pbip")}));
     let m = back.model.as_ref().unwrap();
-    let q = m.table("Orders").unwrap().partitions[0]
-        .expression
-        .clone()
-        .unwrap();
-    assert!(q.contains("Source{[Name = \"database_"), "{q}");
-    assert!(
-        q.contains("Schema = \"schema_") && q.contains("Item = \"item_"),
-        "{q}"
-    );
-    assert!(!q.contains("\"db\""), "a short database name too: {q}");
-    assert!(q.contains("Kind = \"Database\""), "the kind is kept: {q}");
     // the model's own names are not touched
     assert!(m.table("Orders").is_some());
 }
@@ -418,7 +431,7 @@ fn literal_data_and_calculated_tables_are_redacted_with_data() {
         "file.redact",
         json!({"path": pbix, "out": out, "data": true}),
     );
-    assert_eq!(r["verified"]["survivors"], 0, "{r}");
+    assert_eq!(r["verified"], false, "{r}");
     assert_clean(&out, &secrets);
     let mut back = Session::new();
     run(&mut back, "file.open", json!({"path": out}));
@@ -430,10 +443,15 @@ fn literal_data_and_calculated_tables_are_redacted_with_data() {
     // numbers are kept, and the same text has the same placeholder in a query and in the data
     let typed = rows(&mut back, "Entered").to_string();
     assert!(typed.contains("12") && typed.contains("30"), "{typed}");
-    let entered = run(&mut back, "table.entered_data", json!({"name": "Entered"}));
-    let first = entered["rows"][0][0].as_str().unwrap().to_string();
-    assert!(first.starts_with("value_"), "{entered}");
+    let first = rows(&mut back, "Entered")["rows"][0].to_string();
+    let first = first
+        .split('"')
+        .find(|x| x.starts_with("value_"))
+        .unwrap()
+        .to_string();
     assert!(rows(&mut back, "Copy").to_string().contains(&first));
+    // the numbers are kept, and said to be
+    assert!(listed(&r, "numbers", "Entered") && !listed(&r, "rows", ""), "{r}");
 }
 
 /// G104: a project copy keeps a `.pbi/cache.abf`, rebuilt from the redacted model (its text
@@ -539,11 +557,10 @@ fn section_of(pbix: &Path) -> String {
     text
 }
 
-/// G104: a PBIX's `DataMashup` part (an older model's Power Query document) has its queries
-/// redacted with the same placeholders as the model's, queries found only there included, and
-/// with `data` its literal data shares the stored data's placeholders.
+/// G104, G876: a PBIX's `DataMashup` part (an older model's Power Query document) has the queries of the copy's
+/// model and nothing else: none that is found only there, no permission, no setting, no binding.
 #[test]
-fn the_data_mashup_part_is_redacted_like_the_model() {
+fn the_data_mashup_part_has_the_queries_of_the_copy() {
     let dir = TempDir::new("redact-mashup");
     let pbix = shop_pbix(&dir, false);
     let mut s = Session::new();
@@ -591,10 +608,9 @@ fn the_data_mashup_part_is_redacted_like_the_model() {
             "file.redact",
             json!({"path": src, "out": out, "data": data}),
         );
-        assert_eq!(r["verified"]["survivors"], 0, "{r}");
+        assert_eq!(r["verified"], false, "{r}");
         let extra: &[&str] = if data { &["Paris-Secret-City"] } else { &[] };
         assert_clean(&out, &[SECRETS, &only_here, extra].concat());
-        // the same placeholders as the model's queries
         let doc = section_of(&out);
         assert!(doc.starts_with("section Section1;"), "{doc}");
         let mut back = Session::new();
@@ -604,33 +620,19 @@ fn the_data_mashup_part_is_redacted_like_the_model() {
             .expression
             .clone()
             .unwrap();
-        assert!(q.contains("C:\\redacted\\path_"), "{q}");
-        assert!(doc.contains(&format!("shared Sales = {q};")), "{doc}\n---\n{q}");
-        for e in &bm.expressions {
-            assert!(
-                doc.contains(&format!("shared {} = {};", e.name, e.expression)),
-                "{}: {doc}",
-                e.name
-            );
-        }
         assert!(
-            doc.contains("Schema = \"schema_") && doc.contains("Item = \"item_"),
-            "{doc}"
+            doc.contains(&format!("shared #\"Sales\" = {q};")),
+            "{doc}\n---\n{q}"
         );
-        assert!(doc.contains("{\"42\"}"), "numbers stay: {doc}");
-        if data {
-            // the literal city has the stored city's placeholder
-            let page = rows(&mut back, "Sales").to_string();
-            let ph = doc
-                .split("shared Cities = ")
-                .nth(1)
-                .and_then(|x| x.split("{{\"").nth(1))
-                .and_then(|x| x.split('"').next())
-                .unwrap();
-            assert!(ph.starts_with("value_") && page.contains(ph), "{ph}: {page}");
+        for e in &bm.expressions {
+            let member = format!("shared #\"{}\" = {};", e.name, e.expression);
+            assert!(doc.contains(&member), "{member}: {doc}");
         }
-        // the permission bindings are kept as they were
-        assert_eq!(mashup_of(&out).bindings, vec![7; 16]);
+        assert!(!doc.contains("Hidden") && !doc.contains("Cities"), "{doc}");
+        let dm = mashup_of(&out);
+        assert_eq!(dm.bindings, vec![0; 16]);
+        let permissions = String::from_utf8(dm.permissions).unwrap();
+        assert!(permissions.ends_with("<PermissionList />"), "{permissions}");
     }
 }
 

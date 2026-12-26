@@ -1,31 +1,27 @@
 //! `file.redact` / `bicraft-cli redact` (ROADMAP M11.37): a copy of a PBIX, PBIT, PBIP or
-//! model.bim with its connection strings, credentials, accounts, server and database names, file
-//! paths and URLs (and, with `data`, the stored text values) replaced by stable placeholders, so a
-//! file can be shared in a bug report. The idea comes from DashCraft's `redact.rs`; this is our own
-//! code.
+//! model.bim that keeps what is known to be harmless, so a file can be shared in a bug report. The idea
+//! comes from DashCraft's `redact.rs`; this is our own code.
 //!
-//! 1. **Collect.** A value is a secret by its place or by what it looks like. By place: in the
-//!    queries (`redact_m.rs`), the arguments of data source functions, through steps, parameters
-//!    and concatenations, credential fields and steps, and the names an item access navigates
-//!    to, the queries of a `DataMashup` part included; the model's `connectionString`, `server`,
-//!    `password`… properties; any property or annotation named as a credential (`apiKey`,
-//!    `accessToken`), in the model, the report, its bookmarks and its custom visuals' settings;
-//!    role members. By content (`redact_find.rs`): URLs, absolute paths, connection strings,
-//!    e-mail addresses, `password=…` pairs, the shapes of well-known keys, in every string and
-//!    in JSON kept inside a string.
-//! 2. **Replace.** The same value always gets the same placeholder (`server_1.redacted.invalid`,
-//!    `database_1`, `C:\\redacted\\path_1.csv`, `credential_1`), so the queries keep their shape. A
-//!    value that is short (under 4 characters), or that the name of a table, column, measure or
-//!    query holds too, is replaced at its places only, and so are navigated schemas and items:
-//!    the model's names are kept. With `data`, stored text values become `value_N`, with the
-//!    literals that repeat them. Files are patched value by value (`redact_patch.rs`): every
-//!    other byte stays, and a part or file without a secret is copied as it is. A `DataModel`
-//!    that holds one is written again with its rows. `SecurityBindings` is left out.
-//! 3. **Write and check.** The copy is opened again: it must hold the redacted model and a report
+//! 1. **Collect.** The values that read as a secret, by their place or by what they look like: in the
+//!    queries (`redact_m.rs`, `redact_wide.rs`), the model, the report, its bookmarks and its custom
+//!    visuals' settings (`redact_find.rs`: URLs, paths, connection strings, accounts, keys).
+//! 2. **Leave out** (`redact_strip.rs`), whatever they say: the queries, each replaced by a small one
+//!    with the same columns and types, the comments, the descriptions, the notes of tools, the
+//!    settings of the data sources, the texts of a `DataMashup`. No search is asked whether they hold a
+//!    secret: a search knows the forms it was taught.
+//! 3. **Replace** the values of 1 in what stays. The same value always gets the same placeholder
+//!    (`server_1.redacted.invalid`, `credential_1`). A value that is short (under 4 characters), or
+//!    that the name of a table, column, measure or query holds too, is replaced at its places only: the
+//!    names are kept. With `data`, stored text values become `value_N`, with the literals that repeat
+//!    them. The report's files are patched value by value (`redact_patch.rs`); the model's are written
+//!    again, with the stored rows. `SecurityBindings` is left out.
+//! 4. **Write and check.** The copy is opened again: it must hold the redacted model and a report
 //!    of the same shape, and every byte of it (the decompressed `DataModel`, `cache.abf` and
 //!    `DataMashup` too, UTF-8 and UTF-16LE) is searched for the replaced values. A survivor
-//!    deletes the copy and fails. With `dry_run` nothing is written: the answer lists each
-//!    placeholder with the places it would go to, never an original value.
+//!    deletes the copy and fails.
+//! 5. **Tell** (`redact_audit.rs`): the finished copy is read once more, and what it says that is not
+//!    known to be harmless (`redact_known.rs`) is listed with its place. No answer says that a copy is
+//!    clean, nor holds an original value. With `dry_run` nothing is written.
 
 use std::cell::RefCell;
 use std::collections::{BTreeMap, HashMap};
@@ -37,10 +33,14 @@ use bicraft_vertipaq::CellValue;
 use serde_json::{Map, Value, json};
 
 use crate::params::{allow, opt_bool, opt_str, str_param};
+use crate::redact_audit::Audit;
 use crate::redact_find::{
-    Text, is_connection_string, is_placeholder, is_plain_word, is_strong_name, secrets_in,
+    Text, is_connection_string, is_format_word, is_placeholder, is_plain_word, is_strong_name, secrets_in,
 };
+use crate::redact_known::Known;
 use crate::redact_m::{Secret, Used, classify, secrets, used_names};
+use crate::redact_strip::{self as strip, Removed};
+use crate::redact_wide::{Doubt, Flow, Found, Kind as Reads, Query, Seen, may_hold, search, search_formula};
 use crate::{Session, Source, redact_patch};
 
 /// Shorter values are replaced at their places only, and not searched for in the written bytes
@@ -51,7 +51,9 @@ const MAX_VALUES: usize = 5_000_000;
 /// Most files of a project read or checked.
 const MAX_PROJECT_FILES: usize = 100_000;
 /// Deepest JSON kept inside a JSON string that is opened.
-const MAX_NESTED_JSON: usize = 6;
+const MAX_NESTED_JSON: usize = 12;
+/// Deepest M evaluated from a text of another that is opened.
+const MAX_NESTED_M: usize = 4;
 /// Most places listed for one placeholder.
 const MAX_PLACES: usize = 20;
 /// Largest project file patched (as a project's reader caps it).
@@ -106,6 +108,9 @@ const FIELD_KEYS: &[&str] = &[
     "ThemeDataColor",
 ];
 
+/// Objects within one another that are read.
+const MAX_DEPTH: usize = 200;
+
 /// Whose strings are read.
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Doc {
@@ -131,16 +136,23 @@ struct Redactor {
     /// value → placeholder, replaced at the value's own places only (a source's argument, a
     /// credential's property): short values, navigated names, values a name of the model holds.
     local: HashMap<String, String>,
-    /// values by length, longest first (rebuilt before replacing).
-    ordered: Vec<String>,
+    /// The values of `map` in each spelling, with what replaces it and its placeholder (rebuilt before
+    /// replacing).
+    spelled: crate::redact_values::Values<(String, String)>,
     counters: HashMap<&'static str, usize>,
     by_kind: Vec<(&'static str, String)>,
     /// data values (whole strings only).
     data: HashMap<String, String>,
     /// The steps and parameters the data sources read their address from.
     used: Used,
+    /// What the names of every query stand for (`redact_wide.rs`).
+    flow: Flow,
+    /// What the search could not settle, by place.
+    unsettled: std::collections::BTreeSet<(&'static str, String)>,
     /// The names of the model's objects.
     names: std::collections::HashSet<String>,
+    /// Whether one of them holds a credential, which other texts may then keep.
+    named_credential: bool,
     /// Where each placeholder went, while a file is being rewritten.
     log: RefCell<BTreeMap<String, Places>>,
     /// The place being rewritten; empty: not logged.
@@ -182,7 +194,7 @@ impl Redactor {
         {
             return;
         }
-        let local = local || v.len() < MIN_SUBSTRING;
+        let local = local || v.len() < MIN_SUBSTRING || is_format_word(v);
         if let Some(ph) = self.local.get(v) {
             // met as a navigated name first: now it goes everywhere, with the same placeholder
             if !local {
@@ -195,6 +207,87 @@ impl Redactor {
         let kind = if kind.is_empty() { classify(v, None) } else { kind };
         let ph = self.placeholder(v, kind);
         if local { &mut self.local } else { &mut self.map }.insert(v.to_string(), ph);
+    }
+
+    /// Collects a literal at a secret's place, a common word too: that one is replaced there only.
+    fn add_found(&mut self, f: &Found) {
+        if !is_plain_word(&f.value) {
+            self.add(&f.value, f.kind, f.local);
+        } else if !self.local.contains_key(&f.value) && self.local.len() < MAX_VALUES {
+            let ph = self.placeholder(&f.value, f.kind);
+            self.local.insert(f.value.clone(), ph);
+        }
+    }
+
+    /// Collects what a text that is no query holds at a secret's place; `own`: the name of the
+    /// formula it is.
+    fn collect_free(&mut self, s: &str, own: Option<&str>) {
+        if own.is_some() || may_hold(s) {
+            let seen = self.look(s, own);
+            for f in &seen.found {
+                self.add_found(f);
+            }
+            for v in &seen.joined {
+                self.add(v, "credential", false);
+            }
+            for d in seen.doubts {
+                self.unsettled
+                    .insert((doubt_code(d), "a query kept in another text".into()));
+            }
+        }
+    }
+
+    /// Collects what the texts and the comments of a formula or a query read as, each by itself.
+    fn collect_code(&mut self, s: &str) {
+        for piece in crate::redact_wide::pieces(s) {
+            for (v, kind) in secrets_in(&piece, Text::Plain) {
+                self.add(&v, kind, false);
+            }
+        }
+    }
+
+    /// What a text that is not known for a query holds: read as one when it starts as one (a query kept in
+    /// an annotation, in `UnappliedChanges`), its names followed too.
+    fn look(&self, s: &str, own: Option<&str>) -> Seen {
+        match s.split_whitespace().next() {
+            Some("let" | "section" | "shared") => {
+                let query = Query {
+                    own: None,
+                    table: None,
+                    text: s,
+                };
+                search(s, None, Reads::M, &self.flow.with(&[query]))
+            }
+            _ => search_formula(s, own, &self.flow),
+        }
+    }
+
+    /// Notes what the queries of a file make of their names; before any is collected.
+    fn follow(&mut self, model: Option<&SemanticModel>, docs: &[String]) {
+        let texts = model.map(m_texts).unwrap_or_default();
+        let tables = model.map(table_queries).unwrap_or_default();
+        let shared = texts.iter().filter(|(own, _)| own.is_some());
+        let mut queries: Vec<Query<'_>> = shared
+            .map(|(own, text)| Query {
+                own: *own,
+                table: None,
+                text,
+            })
+            .collect();
+        queries.extend(tables.iter().map(|(table, text)| Query {
+            own: None,
+            table: *table,
+            text,
+        }));
+        queries.extend(docs.iter().map(|d| Query {
+            own: None,
+            table: None,
+            text: d.trim_start_matches('\u{feff}'),
+        }));
+        self.flow = Flow::of(&queries);
+        for d in self.flow.doubts() {
+            self.unsettled.insert((doubt_code(d), "Power Query".into()));
+        }
     }
 
     fn data_value(&mut self, v: &str) -> String {
@@ -231,14 +324,33 @@ impl Redactor {
             })
             .map(|(k, _)| k.clone())
             .collect();
+        self.named_credential = shared
+            .iter()
+            .filter_map(|k| self.map.get(k))
+            .any(|p| p.starts_with("credential_"));
         for k in shared {
             if let Some(p) = self.map.remove(&k) {
                 self.local.insert(k, p);
             }
         }
-        let mut v: Vec<String> = self.map.keys().cloned().collect();
-        v.sort_by(|a, b| b.len().cmp(&a.len()).then_with(|| a.cmp(b)));
-        self.ordered = v;
+        let plain = self.map.iter().map(|(k, p)| (k.clone(), p.clone(), p));
+        // the spellings of a value inside JSON text and inside an M or DAX literal
+        let quoted = self.map.iter().flat_map(|(k, p)| {
+            [
+                (escaped(k), escaped(p), p),
+                (k.replace('"', "\"\""), p.replace('"', "\"\""), p),
+            ]
+        });
+        let all = plain
+            .chain(quoted)
+            .filter(|(k, _, _)| k.len() >= MIN_SUBSTRING)
+            .map(|(k, new, p)| (k.into_bytes(), (new, p.clone())));
+        self.spelled = crate::redact_values::Values::new(all);
+    }
+
+    /// What the copy of a file with the model `model` may say without a word of the answer.
+    fn known(&self, model: Option<&SemanticModel>) -> Known {
+        Known::of(model, self.by_kind.iter().map(|(_, p)| p.clone()))
     }
 
     /// Logs that `placeholder` goes to the current place `n` times.
@@ -280,30 +392,47 @@ impl Redactor {
             self.note(p, 1);
             return p.clone();
         }
-        let mut out = s.to_string();
-        for k in &self.ordered {
-            if k.len() > out.len() {
+        let mut out = String::new();
+        let mut at = 0usize;
+        while let Some((start, end, (new, p))) = self.spelled.next(s.as_bytes(), at) {
+            out.push_str(s.get(at..start).unwrap_or_default());
+            out.push_str(new);
+            self.note(p, 1);
+            at = end;
+        }
+        out.push_str(s.get(at..).unwrap_or_default());
+        self.pairs(out)
+    }
+
+    /// `s` with the values replaced at their places only that it writes after a name (`password=abc`).
+    fn pairs(&self, mut s: String) -> String {
+        if self.local.is_empty() || !s.contains(['=', ':']) {
+            return s;
+        }
+        let mut done = std::collections::HashSet::new();
+        for (v, kind) in secrets_in(&s, Text::Plain) {
+            if !done.insert(v.clone()) {
                 continue;
             }
-            let Some(p) = self.map.get(k) else { continue };
-            let n = out.matches(k.as_str()).count();
-            if n > 0 {
-                out = out.replace(k.as_str(), p);
-                self.note(p, n);
-            }
-            // the spellings of a value inside JSON text and inside an M or DAX literal
-            for (k, p) in [
-                (escaped(k), escaped(p)),
-                (k.replace('"', "\"\""), p.replace('"', "\"\"")),
+            let Some(p) = self
+                .local
+                .get(&v)
+                .filter(|_| matches!(kind, "credential" | "server" | "database"))
+            else {
+                continue;
+            };
+            for before in [
+                "=", ":", ": ", "=\"", "='", ": \"", ":\"", ": '", ":'", "= \"", "= '",
             ] {
-                if k.len() >= MIN_SUBSTRING && out.contains(k.as_str()) && !self.map.contains_key(&k) {
-                    let n = out.matches(k.as_str()).count();
-                    out = out.replace(k.as_str(), &p);
-                    self.note(&p.replace("\\\\", "\\"), n);
+                let old = format!("{before}{v}");
+                let n = s.matches(&old).count();
+                if n > 0 {
+                    s = s.replace(&old, &format!("{before}{p}"));
+                    self.note(p, n);
                 }
             }
         }
-        out
+        s
     }
 
     /// The placeholder of a stored data value, or of a report's literal of one (`'value'`).
@@ -320,6 +449,21 @@ impl Redactor {
             return None;
         }
         self.data.get(s).cloned()
+    }
+
+    /// `s`, no query, with the literals at a secret's place replaced, then every collected value.
+    fn free(&self, s: &str, own: Option<&str>) -> String {
+        if own.is_none() && !may_hold(s) {
+            return self.text(s);
+        }
+        let seen = self.look(s, own);
+        self.text(&splice(s, self.place_edits(&seen.found)).unwrap_or_else(|| s.to_string()))
+    }
+
+    /// The literals found at their places, with their placeholders.
+    fn place_edits(&self, found: &[Found]) -> Vec<((usize, usize), String)> {
+        let edit = |f: &Found| Some((f.span, m_text(self.whole(&f.value)?)));
+        found.iter().filter_map(edit).collect()
     }
 
     /// `v` with its values replaced; `path`: where it is, for the log.
@@ -345,18 +489,41 @@ impl Redactor {
             Value::Object(o) => {
                 // an annotation or a setting: its name says what its value is
                 let named = named_credential(o);
+                let own = formula_name(o);
                 for (k, x) in o.iter_mut() {
                     if k == "$schema" {
                         continue;
                     }
                     let inner = kind_inside(doc, k, secret.then_some(""), named).is_some();
                     path.push(k.clone());
+                    if let (Some(own), "expression", Value::String(s)) = (&own, k.as_str(), &mut *x) {
+                        let at = match self.at.borrow().as_str() {
+                            "" => String::new(),
+                            base => format!("{base}: {}", path.join(".")),
+                        };
+                        *s = self.placed(&at, || self.free(s, Some(own)));
+                    }
                     self.walk(doc, x, k, inner, path, nested);
                     path.pop();
+                }
+                // (a list kept by its addresses)
+                if o.keys().any(|k| self.key(k).is_some()) {
+                    *o = std::mem::take(o)
+                        .into_iter()
+                        .map(|(k, x)| (self.key(&k).unwrap_or(k), x))
+                        .collect();
                 }
             }
             _ => {}
         }
+    }
+
+    /// The new name of a property whose name reads as a secret.
+    fn key(&self, k: &str) -> Option<String> {
+        if !holds_address(k) || secrets_in(k, Text::Plain).is_empty() {
+            return None;
+        }
+        Some(self.text(k)).filter(|new| new != k)
     }
 
     /// How an item of a list is named in the log: by its name when it has one, redacted too.
@@ -384,6 +551,21 @@ impl Redactor {
                 return format!("'{}'", p.replace('\'', "''"));
             }
         }
+        // a report's text literal that holds JSON (the state of a custom visual)
+        if doc == Doc::Report
+            && nested < MAX_NESTED_JSON
+            && let Some(inner) = literal(s).filter(|x| nested_json(x).is_some())
+        {
+            if let Some(p) = self.data_text(s, key) {
+                return p;
+            }
+            let new = self.string(doc, &inner, key, secret, nested + 1);
+            return if new == inner {
+                s.to_string()
+            } else {
+                format!("'{}'", new.replace('\'', "''"))
+            };
+        }
         if nested < MAX_NESTED_JSON
             && let Some(old) = nested_json(s)
         {
@@ -404,7 +586,15 @@ impl Redactor {
         {
             return p;
         }
-        self.text(s)
+        // a formula of the report: the texts it compares with are stored values
+        if doc == Doc::Report
+            && key == "expression"
+            && !self.data.is_empty()
+            && let Some(new) = dax_text_literals(s, &mut |v| self.data.get(v).cloned())
+        {
+            return self.free(&new, None);
+        }
+        self.free(s, None)
     }
 
     /// Collects the secrets of a document's strings.
@@ -417,24 +607,45 @@ impl Redactor {
         nested: usize,
         depth: usize,
     ) {
-        if depth > 200 {
+        if depth > MAX_DEPTH {
+            self.unsettled
+                .insert((doubt_code(Doubt::TooDeep), "a text of JSON".into()));
             return;
         }
         match v {
+            // (a password made of digits: which number it is would not be known in the copy)
+            Value::Number(n) if kind == Some("credential") && n.as_u64().is_some_and(|n| n > 999) => {
+                self.unsettled
+                    .insert((doubt_code(Doubt::NotFollowed), format!("the number {key}")));
+            }
             Value::String(s) => {
                 if let Some(kind) = kind {
                     // a report's literal: its text; a number or a column is no credential
                     let text = literal(s);
                     let v = text.as_deref().unwrap_or(s);
+                    let number = v.trim_end_matches(['L', 'D', 'M']);
+                    if kind == "credential"
+                        && text.is_none()
+                        && key == "Value"
+                        && number.len() > 3
+                        && number.bytes().all(|b| b.is_ascii_digit())
+                    {
+                        self.unsettled
+                            .insert((doubt_code(Doubt::NotFollowed), "a number of the report".into()));
+                    }
                     if doc == Doc::Model || text.is_some() || key != "Value" {
                         let by_content = kind.is_empty() || is_connection_string(v);
                         self.add(v, if by_content { "" } else { kind }, false);
                     }
                     return;
                 }
-                if nested < MAX_NESTED_JSON
-                    && let Some(inner) = nested_json(s)
-                {
+                let text = (doc == Doc::Report).then(|| literal(s)).flatten();
+                if let Some(inner) = nested_json(text.as_deref().unwrap_or(s)) {
+                    if nested >= MAX_NESTED_JSON {
+                        self.unsettled
+                            .insert((doubt_code(Doubt::TooDeep), "a text of JSON".into()));
+                        return;
+                    }
                     self.collect(doc, &inner, key, None, nested + 1, depth + 1);
                     return;
                 }
@@ -443,6 +654,10 @@ impl Redactor {
                 } else {
                     Text::Plain
                 };
+                self.collect_free(s, None);
+                if how == Text::Code {
+                    self.collect_code(s);
+                }
                 let s = literal(s).unwrap_or_else(|| s.clone());
                 for (v, kind) in secrets_in(&s, how) {
                     self.add(&v, kind, false);
@@ -455,9 +670,17 @@ impl Redactor {
             }
             Value::Object(o) => {
                 let named = named_credential(o);
+                if let (Some(own), Some(s)) = (formula_name(o), o.get("expression").and_then(Value::as_str)) {
+                    self.collect_free(s, Some(&own));
+                }
                 for (k, x) in o {
                     if k == "$schema" {
                         continue;
+                    }
+                    if holds_address(k) {
+                        for (v, kind) in secrets_in(k, Text::Plain) {
+                            self.add(&v, kind, false);
+                        }
                     }
                     let inner = kind_inside(doc, k, kind, named);
                     self.collect(doc, x, k, inner, nested, depth + 1);
@@ -467,23 +690,42 @@ impl Redactor {
         }
     }
 
-    /// Collects a query's secrets by their place, then by content its comments and texts.
-    fn collect_m(&mut self, expr: &str, own: Option<&str>) {
+    /// Collects a query's secrets by their place, then by content its comments and texts. `at` names
+    /// it for what cannot be settled; `nested`: how many queries evaluate this one.
+    fn collect_m(&mut self, expr: &str, own: Option<&str>, at: &str, nested: usize) {
         for s in secrets(expr, own, &self.used).unwrap_or_default() {
             self.add(&s.value, s.kind, s.local);
         }
         let limits = bicraft_data::Limits::default();
-        if let Ok((lits, _)) = bicraft_data::m::scan::text_literals(expr, &limits) {
-            for l in &lits {
-                for (v, kind) in secrets_in(&l.value, Text::Plain) {
-                    self.add(&v, kind, false);
+        if !reads_as_m(expr, &limits) {
+            self.unsettled.insert(("query_unread", at.into()));
+        }
+        let seen = search(expr, own, Reads::M, &self.flow);
+        for d in &seen.doubts {
+            self.unsettled.insert((doubt_code(*d), at.into()));
+        }
+        for f in &seen.found {
+            self.add_found(f);
+        }
+        for v in &seen.joined {
+            self.add(v, "credential", false);
+        }
+        for (v, span) in &seen.texts {
+            for (v, kind) in secrets_in(v, Text::Plain) {
+                self.add(&v, kind, false);
+            }
+            if seen.evaluated.contains(span) {
+                if nested < MAX_NESTED_M {
+                    self.collect_m(v, None, at, nested + 1);
+                } else {
+                    self.unsettled.insert((doubt_code(Doubt::TooDeep), at.into()));
                 }
             }
         }
         for (v, kind) in secrets_in(expr, Text::Code) {
             self.add(&v, kind, false);
         }
-        for n in crate::redact_m::sql_literals(expr).into_values().flatten() {
+        for n in self.sql_names(expr, own).into_values().flatten() {
             // as a navigated name: a schema or an item at its places only
             self.add(&n.name, n.kind, matches!(n.kind, "schema" | "item"));
         }
@@ -500,30 +742,49 @@ impl Redactor {
         }
     }
 
+    /// The names the native SQL of a query reads from, by literal.
+    fn sql_names(
+        &self,
+        expr: &str,
+        own: Option<&str>,
+    ) -> BTreeMap<(usize, usize), Vec<crate::redact_sql::SqlName>> {
+        let named: Vec<&str> = self.flow.native().collect();
+        crate::redact_m::sql_literals(expr, own, &named)
+    }
+
     /// `expr` with its secrets replaced: the literals at their places, then every value.
     fn m(&self, expr: &str, own: Option<&str>) -> String {
-        let limits = bicraft_data::Limits::default();
+        self.m_within(expr, own, 0)
+    }
+
+    fn m_within(&self, expr: &str, own: Option<&str>, nested: usize) -> String {
         let by_place: HashMap<(usize, usize), Secret> = secrets(expr, own, &self.used)
             .unwrap_or_default()
             .into_iter()
             .map(|s| (s.span, s))
             .collect();
-        let sql = crate::redact_m::sql_literals(expr);
+        let seen = search(expr, own, Reads::M, &self.flow);
+        let wide: HashMap<(usize, usize), &Found> = seen.found.iter().map(|f| (f.span, f)).collect();
+        let sql = self.sql_names(expr, own);
         let mut edits = Vec::new();
-        if let Ok((lits, _)) = bicraft_data::m::scan::text_literals(expr, &limits) {
-            for l in lits {
-                let new = match by_place.get(&l.span).and_then(|s| self.whole(&s.value)) {
-                    Some(p) => p.clone(),
-                    None => match sql.get(&l.span) {
-                        Some(names) => self.text(&self.sql(&l.value, names)),
-                        None => self.text(&l.value),
-                    },
-                };
-                if new != l.value {
-                    edits.push((l.span, bicraft_data::m::sources::text_literal(&new)));
+        for (value, span) in &seen.texts {
+            let place = by_place.get(span).map(|s| &s.value);
+            let place = place.or_else(|| wide.get(span).map(|f| &f.value));
+            let new = match place.and_then(|v| self.whole(v)) {
+                Some(p) => p.clone(),
+                None if seen.evaluated.contains(span) && nested < MAX_NESTED_M => {
+                    self.m_within(value, None, nested + 1)
                 }
+                None => match sql.get(span) {
+                    Some(names) => self.text(&self.sql(value, names)),
+                    None => self.text(value),
+                },
+            };
+            if new != *value {
+                edits.push((*span, bicraft_data::m::sources::text_literal(&new)));
             }
         }
+        edits.sort_by_key(|(span, _)| *span);
         // the comments and quoted names
         self.text(&splice(expr, edits).unwrap_or_else(|| expr.to_string()))
     }
@@ -558,11 +819,66 @@ impl Redactor {
             }
         }
         for (own, e) in &queries {
-            self.collect_m(e, *own);
+            let at = own.map_or_else(|| "a table's query".to_string(), |n| format!("query {n}"));
+            self.collect_m(e, *own, &at, 0);
         }
         if let Ok(v) = serde_json::to_value(m) {
             self.collect(Doc::Model, &v, "", None, 0, 0);
         }
+    }
+}
+
+/// The queries of the model's tables, each with its table's name, and those of their refresh policies.
+fn table_queries(m: &SemanticModel) -> Vec<(Option<&str>, std::borrow::Cow<'_, str>)> {
+    let mut out = Vec::new();
+    for t in &m.tables {
+        let queries = t
+            .partitions
+            .iter()
+            .filter(|p| crate::mquery::is_m(&p.source_type))
+            .filter_map(|p| p.expression.as_deref());
+        out.extend(queries.map(|e| (Some(t.name.as_str()), e.into())));
+        let policy = crate::refresh_policy::own_texts(t);
+        out.extend(policy.into_iter().map(|(_, text)| (None, text.into())));
+    }
+    out
+}
+
+/// Whether the name of a property may hold an address, an account or a path.
+fn holds_address(k: &str) -> bool {
+    k.contains(['@', '/', '\\', '='])
+}
+
+/// The name of a formula that says it holds a credential (a measure `ApiKey`).
+fn formula_name(o: &Map<String, Value>) -> Option<String> {
+    let name = o.get("name").and_then(Value::as_str)?;
+    is_strong_name(name).then(|| name.to_string())
+}
+
+/// Whether an M text, an expression or a section document, is written as the language asks.
+fn reads_as_m(text: &str, limits: &bicraft_data::Limits) -> bool {
+    use bicraft_data::m::scan::{is_section, section_members};
+    let expressions = if is_section(text, limits) {
+        match section_members(text, limits) {
+            Ok((_, members)) => members.into_iter().map(|m| m.expression).collect(),
+            Err(_) => return false,
+        }
+    } else {
+        vec![text.to_string()]
+    };
+    bicraft_data::m::analyze_all(expressions, limits)
+        .iter()
+        .all(|a| a.syntax.is_none())
+}
+
+/// How a doubt is named in the answer.
+fn doubt_code(d: Doubt) -> &'static str {
+    match d {
+        Doubt::NotFollowed => "credential_not_followed",
+        Doubt::AddressInRows => "address_in_rows",
+        Doubt::EvaluatedText => "evaluated_text",
+        Doubt::TooDeep => "too_deep",
+        Doubt::KeyLike => "key_like",
     }
 }
 
@@ -585,7 +901,7 @@ fn m_texts(m: &SemanticModel) -> Vec<(Option<&str>, std::borrow::Cow<'_, str>)> 
 }
 
 /// The names of the model's objects that formulas, queries and visuals refer to.
-fn model_names(m: &SemanticModel) -> std::collections::HashSet<String> {
+pub(crate) fn model_names(m: &SemanticModel) -> std::collections::HashSet<String> {
     let mut out = std::collections::HashSet::new();
     for t in &m.tables {
         out.insert(t.name.clone());
@@ -629,7 +945,11 @@ fn kind_inside(doc: Doc, k: &str, kind: Option<&'static str>, named: bool) -> Op
     if let Some(p) = property(doc, k) {
         return Some(p);
     }
-    if named && k.eq_ignore_ascii_case("value") {
+    if named
+        && ["value", "val", "defaultValue"]
+            .iter()
+            .any(|v| k.eq_ignore_ascii_case(v))
+    {
         return Some("credential");
     }
     // how a source signs in; in a report, the names of fields beside a property's value
@@ -645,20 +965,31 @@ fn is_setting(k: &str) -> bool {
 /// Whether an object is a name and a value whose name is a credential's (an annotation, an
 /// extended property, a custom visual's setting).
 fn named_credential(o: &Map<String, Value>) -> bool {
-    ["name", "Name", "key", "propertyName"]
+    let says = |k: &str| {
+        [
+            "name",
+            "key",
+            "propertyname",
+            "setting",
+            "parameter",
+            "property",
+            "field",
+        ]
         .iter()
-        .find_map(|k| o.get(*k).and_then(Value::as_str))
-        .is_some_and(is_strong_name)
+        .any(|n| k.eq_ignore_ascii_case(n))
+    };
+    o.iter()
+        .any(|(k, v)| says(k) && v.as_str().is_some_and(is_strong_name))
 }
 
 /// The text of a report's text literal (`'it''s'`).
-fn literal(s: &str) -> Option<String> {
+pub(crate) fn literal(s: &str) -> Option<String> {
     let inner = s.strip_prefix('\'')?.strip_suffix('\'')?;
     Some(inner.replace("''", "'"))
 }
 
 /// JSON kept inside a string: an object or an array.
-fn nested_json(s: &str) -> Option<Value> {
+pub(crate) fn nested_json(s: &str) -> Option<Value> {
     let t = s.trim_start_matches('\u{feff}').trim_start();
     if !(t.starts_with('{') || t.starts_with('[')) || t.len() < 4 {
         return None;
@@ -698,7 +1029,7 @@ fn splice(src: &str, edits: Vec<((usize, usize), String)>) -> Option<String> {
 
 /// A text that reads as a number, a date, a time or a logical: kept under `data`, since a typed
 /// column reads it from the text.
-fn keeps_type(s: &str) -> bool {
+pub(crate) fn keeps_type(s: &str) -> bool {
     let t = s.trim();
     t.is_empty()
         || matches!(t.to_ascii_lowercase().as_str(), "true" | "false" | "null")
@@ -811,6 +1142,13 @@ fn redact_literal_data(r: &mut Redactor, m: &mut SemanticModel) -> Result<(), St
             Err(_) => Ok(None),
         }
     })?;
+    for p in m.roles.iter_mut().flat_map(|x| &mut x.table_permissions) {
+        if let Some(e) = &mut p.filter_expression
+            && let Some(new) = dax_text_literals(e, &mut |v| (!keeps_type(v)).then(|| r.data_value(v)))
+        {
+            *e = new;
+        }
+    }
     for t in &mut m.tables {
         for p in &mut t.partitions {
             if !is_calculated(&p.source_type) {
@@ -840,6 +1178,44 @@ fn redact_literal_data(r: &mut Redactor, m: &mut SemanticModel) -> Result<(), St
         }
     }
     Ok(())
+}
+
+/// With `data`: the texts of the formulas a model keeps beside its measures and columns (the items of a
+/// calculation group, a KPI's) get the placeholders of the stored
+/// values.
+fn redact_formula_data(r: &mut Redactor, v: &mut Value, inside: bool, depth: usize) {
+    if depth > 200 {
+        return;
+    }
+    match v {
+        Value::Array(a) => {
+            for x in a {
+                redact_formula_data(r, x, inside, depth + 1);
+            }
+        }
+        Value::Object(o) => {
+            for (k, x) in o.iter_mut() {
+                let formula = matches!(
+                    k.as_str(),
+                    "statusExpression" | "targetExpression" | "trendExpression"
+                ) || inside && k == "expression";
+                if let (true, Value::Array(lines)) = (formula, &*x) {
+                    let lines: Vec<&str> = lines.iter().filter_map(Value::as_str).collect();
+                    *x = json!(lines.join("\n"));
+                }
+                if let (true, Value::String(s)) = (formula, &mut *x) {
+                    let new = dax_text_literals(s, &mut |v| (!keeps_type(v)).then(|| r.data_value(v)));
+                    if let Some(new) = new {
+                        *s = new;
+                    }
+                    continue;
+                }
+                let inside = inside || matches!(k.as_str(), "calculationItems" | "detailRowsDefinition");
+                redact_formula_data(r, x, inside, depth + 1);
+            }
+        }
+        _ => {}
+    }
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -945,6 +1321,12 @@ fn mashup_m_documents(bytes: &[u8]) -> Result<Vec<String>, String> {
     Ok(docs)
 }
 
+/// The length of the permission bindings of a `DataMashup`.
+fn bindings_len(bytes: &[u8]) -> Result<usize, String> {
+    let read = bicraft_pbix::mashup::DataMashup::read(bytes);
+    read.map(|m| m.bindings.len()).map_err(|e| e.to_string())
+}
+
 /// Collects the values of a `DataMashup`: its section documents as the model's queries, then
 /// its permissions, its metadata and its other text parts.
 fn collect_mashup(r: &mut Redactor, bytes: &[u8]) -> Result<(), String> {
@@ -959,7 +1341,7 @@ fn collect_mashup(r: &mut Redactor, bytes: &[u8]) -> Result<(), String> {
         }
     }
     for d in &docs {
-        r.collect_m(d.trim_start_matches('\u{feff}'), None);
+        r.collect_m(d.trim_start_matches('\u{feff}'), None, "DataMashup", 0);
     }
     walk_mashup(bytes, &mut |name, data| {
         if !is_m_part(name) {
@@ -968,39 +1350,6 @@ fn collect_mashup(r: &mut Redactor, bytes: &[u8]) -> Result<(), String> {
         Ok(None)
     })?;
     Ok(())
-}
-
-/// The `DataMashup` part with its queries, settings and metadata redacted: the literals at
-/// their places, with `data` the literal data, then every collected value.
-fn redact_mashup(r: &mut Redactor, bytes: &[u8], data: bool) -> Result<Vec<u8>, String> {
-    let new = walk_mashup(bytes, &mut |name, part| {
-        let at = format!("DataMashup/{name}");
-        if is_m_part(name) {
-            let (text, enc) = bicraft_opc::decode_text(name, part).map_err(|e| format!("{name}: {e}"))?;
-            let mut new = r.placed(&at, || r.m(&text, None));
-            if data {
-                let limits = bicraft_data::Limits::default();
-                match bicraft_data::m::scan::map_literal_data(&new, &limits, &mut |v| {
-                    (!keeps_type(v)).then(|| r.data_value(v))
-                }) {
-                    Ok(Some(x)) => new = x,
-                    Err(bicraft_data::Error::InvalidTable(why)) => {
-                        return Err(format!(
-                            "with data, the DataMashup part's literal data cannot be replaced ({why})"
-                        ));
-                    }
-                    // M the scanner cannot read holds no literal data it could replace
-                    Ok(None) | Err(_) => {}
-                }
-            }
-            return Ok((new != text).then(|| bicraft_opc::encode_text(&new, enc)));
-        }
-        Ok(r.placed(&at, || redact_part(r, Doc::Model, name, part)))
-    })
-    .map_err(|e| {
-        format!("the DataMashup part cannot be redacted ({e}), so its queries would keep their values")
-    })?;
-    Ok(new.unwrap_or_else(|| bytes.to_vec()))
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -1022,7 +1371,7 @@ fn ext(p: &Path) -> Option<String> {
 
 /// Whether a part or file is a custom visual's own code and resources: a published program,
 /// copied as it is (a visual's settings are in the report).
-fn is_visual_code(name: &str) -> bool {
+pub(crate) fn is_visual_code(name: &str) -> bool {
     name.replace('\\', "/")
         .to_ascii_lowercase()
         .split('/')
@@ -1030,13 +1379,13 @@ fn is_visual_code(name: &str) -> bool {
 }
 
 /// Parts that name other parts: nothing in them is the author's.
-fn is_packaging(name: &str) -> bool {
+pub(crate) fn is_packaging(name: &str) -> bool {
     let l = name.to_ascii_lowercase();
     l == "[content_types].xml" || l.ends_with("/[content_types].xml") || l.ends_with(".rels")
 }
 
 /// The text of a part or file that holds text.
-fn text_part(name: &str, bytes: &[u8]) -> Option<(String, bicraft_opc::Encoding)> {
+pub(crate) fn text_part(name: &str, bytes: &[u8]) -> Option<(String, bicraft_opc::Encoding)> {
     let lname = name.replace('\\', "/").to_ascii_lowercase();
     let file = lname.rsplit('/').next().unwrap_or(&lname);
     let texty = match file.rsplit_once('.') {
@@ -1069,7 +1418,15 @@ fn collect_part(r: &mut Redactor, doc: Doc, name: &str, bytes: &[u8]) {
     if is_visual_code(name) || is_packaging(name) {
         return;
     }
+    note_name(r, name);
     let Some((text, _)) = text_part(name, bytes) else {
+        if is_picture(name) {
+            note_picture(r, name, bytes);
+        } else {
+            let known = text_part(name, b" ").is_some();
+            let code = if known { "part_unread" } else { "part_unknown" };
+            r.unsettled.insert((code, name.to_string()));
+        }
         return;
     };
     if let Some(v) = nested_json(&text) {
@@ -1081,25 +1438,123 @@ fn collect_part(r: &mut Redactor, doc: Doc, name: &str, bytes: &[u8]) {
     } else {
         Text::Plain
     };
+    if is_json(name) {
+        r.unsettled.insert(("part_unread", name.to_string()));
+    }
+    if how == Text::Plain {
+        r.collect_free(&text, None);
+    }
     for (v, kind) in secrets_in(&text, how) {
         r.add(&v, kind, false);
     }
 }
 
+/// Notes a part or file whose own name reads as an account or a credential: names are kept.
+fn note_name(r: &mut Redactor, name: &str) {
+    let said = |p: &str| {
+        let all = secrets_in(p, Text::Plain);
+        all.iter()
+            .any(|(_, kind)| matches!(*kind, "account" | "credential"))
+    };
+    // (`ana@corp.example.bookmark.json`)
+    let without = |p: &str| {
+        let mut stem = p;
+        (0..3).any(|_| {
+            stem = stem.rsplit_once('.').map_or("", |(s, _)| s);
+            said(stem)
+        })
+    };
+    if name.split(['/', '\\']).any(|p| said(p) || without(p)) {
+        r.unsettled.insert(("in_a_name", name.to_string()));
+    }
+}
+
+/// Shortest text looked for in a picture's bytes: shorter ones come by chance.
+const MIN_PICTURE_TEXT: usize = 12;
+
+/// Notes a picture that keeps an account or a credential in the texts beside its image (its author, its
+/// comment). Pictures are copied as they are.
+fn note_picture(r: &mut Redactor, name: &str, bytes: &[u8]) {
+    // (a font names its maker)
+    if ext(Path::new(name)).is_some_and(|e| ["woff", "woff2", "ttf", "otf"].contains(&e.as_str())) {
+        return;
+    }
+    let texts = bytes.split(|b| !matches!(b, b' '..=b'~'));
+    let mut texts = texts
+        .filter(|t| t.len() >= MIN_PICTURE_TEXT && t.iter().any(|b| matches!(b, b'@' | b'=' | b':' | b'<')))
+        .filter_map(|t| std::str::from_utf8(t).ok());
+    if texts.any(|t| {
+        let all = secrets_in(t, Text::Xml);
+        all.iter()
+            .any(|(_, kind)| matches!(*kind, "account" | "credential" | "connection"))
+    }) {
+        r.unsettled.insert(("picture_text", name.to_string()));
+    }
+}
+
+/// Whether a part's name says it holds JSON.
+fn is_json(name: &str) -> bool {
+    let l = name.to_ascii_lowercase();
+    [".json", ".pbir", ".pbism", ".pbip", ".platform", ".bim"]
+        .iter()
+        .any(|e| l.ends_with(e))
+}
+
+/// Whether a part's name says it holds a picture or a font.
+pub(crate) fn is_picture(name: &str) -> bool {
+    ext(Path::new(name)).is_some_and(|e| {
+        [
+            "png", "jpg", "jpeg", "gif", "bmp", "webp", "ico", "tif", "tiff", "woff", "woff2", "ttf", "otf",
+        ]
+        .contains(&e.as_str())
+    })
+}
+
 /// A text part with its values replaced and every other byte kept; `None` when nothing changes
 /// (or it holds no text).
-fn redact_part(r: &Redactor, doc: Doc, name: &str, bytes: &[u8]) -> Option<Vec<u8>> {
+fn redact_part(
+    r: &Redactor,
+    known: &Known,
+    removed: &mut Removed,
+    doc: Doc,
+    name: &str,
+    bytes: &[u8],
+) -> Option<Vec<u8>> {
     if is_visual_code(name) || is_packaging(name) {
         return None;
     }
     let (text, enc) = text_part(name, bytes)?;
-    let new = redact_text(r, doc, &text);
+    let new = stripped(name, redact_text(r, doc, &text), known, removed);
     (new != text).then(|| bicraft_opc::encode_text(&new, enc))
+}
+
+/// A part or file of the report without what no reader of the copy needs.
+fn stripped(name: &str, text: String, known: &Known, removed: &mut Removed) -> String {
+    if let Some(old) = nested_json(&text) {
+        let mut new = old.clone();
+        strip::document(&mut new, known, removed, 0);
+        if new == old {
+            return text;
+        }
+        return redact_patch::json(&text, &old, &new).unwrap_or_else(|| new.to_string());
+    }
+    if name.to_ascii_lowercase().ends_with(".dax")
+        && let Some(new) = strip::formula(&text)
+    {
+        let n = removed.entry("comments").or_insert(0);
+        *n = n.saturating_add(1);
+        return new;
+    }
+    text
 }
 
 fn redact_text(r: &Redactor, doc: Doc, text: &str) -> String {
     let Some(old) = nested_json(text) else {
-        return r.text(text);
+        return if text.trim_start_matches('\u{feff}').trim_start().starts_with('<') {
+            r.text(text)
+        } else {
+            r.free(text, None)
+        };
     };
     let mut new = old.clone();
     r.walk(doc, &mut new, "", false, &mut Vec::new(), 0);
@@ -1142,7 +1597,28 @@ fn redact_whole_model(
         redact_literal_data(r, &mut m)?;
     }
     let mut v = serde_json::to_value(&m).map_err(|e| e.to_string())?;
+    if data {
+        redact_formula_data(r, &mut v, false, 0);
+    }
     r.placed(base, || r.walk(Doc::Model, &mut v, "", false, &mut Vec::new(), 0));
+    serde_json::from_value(v).map_err(|e| format!("internal: the redacted model does not read back: {e}"))
+}
+
+/// The model of a copy: without its queries, its comments and what tools noted ([`strip`]), then with the
+/// values found replaced. `stored`: the tables whose rows the file keeps by itself.
+fn copied_model(
+    r: &mut Redactor,
+    known: &Known,
+    model: &SemanticModel,
+    data: bool,
+    stored: &dyn Fn(&str) -> bool,
+    removed: &mut Removed,
+) -> Result<SemanticModel, String> {
+    let mut m = model.clone();
+    strip::queries(&mut m, stored, removed);
+    let m = redact_whole_model(r, &m, data, "model")?;
+    let mut v = serde_json::to_value(&m).map_err(|e| e.to_string())?;
+    strip::model(&mut v, known, removed);
     serde_json::from_value(v).map_err(|e| format!("internal: the redacted model does not read back: {e}"))
 }
 
@@ -1151,97 +1627,10 @@ fn redact_whole_model(
 /// `model.document {m_source: "redact"}` documents.
 pub(crate) fn redact_model(model: &SemanticModel) -> Result<SemanticModel, String> {
     let mut r = Redactor::default();
+    r.follow(Some(model), &[]);
     r.collect_model(model);
     r.freeze(Some(model));
     redact_whole_model(&mut r, model, false, "")
-}
-
-/// The expressions of a model that changed: old text → new text.
-fn changed_expressions(old: &SemanticModel, new: &SemanticModel) -> HashMap<String, String> {
-    fn texts(m: &SemanticModel) -> Vec<&str> {
-        let mut out: Vec<&str> = m.expressions.iter().map(|e| e.expression.as_str()).collect();
-        for t in &m.tables {
-            out.extend(
-                t.partitions
-                    .iter()
-                    .map(|p| p.expression.as_deref().unwrap_or_default()),
-            );
-            out.extend(t.measures.iter().map(|x| x.expression.as_str()));
-            out.extend(
-                t.columns
-                    .iter()
-                    .map(|c| c.expression.as_deref().unwrap_or_default()),
-            );
-        }
-        out
-    }
-    texts(old)
-        .into_iter()
-        .zip(texts(new))
-        .filter(|(a, b)| a != b)
-        .map(|(a, b)| (a.trim().to_string(), b.trim().to_string()))
-        .collect()
-}
-
-/// Puts the changed expressions into a TMSL document, where an expression is a text or a list of
-/// lines.
-fn put_expressions(v: &mut Value, changed: &HashMap<String, String>, depth: usize) {
-    if depth > 200 {
-        return;
-    }
-    match v {
-        Value::Array(a) => a.iter_mut().for_each(|x| put_expressions(x, changed, depth + 1)),
-        Value::Object(o) => {
-            for (k, x) in o.iter_mut() {
-                if k != "expression" {
-                    put_expressions(x, changed, depth + 1);
-                    continue;
-                }
-                match x {
-                    Value::String(s) => {
-                        if let Some(new) = changed.get(s.trim()) {
-                            *s = new.clone();
-                        }
-                    }
-                    Value::Array(lines) => {
-                        let text: Vec<&str> = lines.iter().filter_map(Value::as_str).collect();
-                        if let Some(new) = changed.get(text.join("\n").trim()) {
-                            let new: Vec<&str> = new.split('\n').collect();
-                            // blank lines around the text were trimmed for the comparison
-                            let skip = text.iter().take_while(|l| l.trim().is_empty()).count();
-                            if new.len() + skip <= lines.len() {
-                                for (l, n) in lines.iter_mut().skip(skip).zip(&new) {
-                                    *l = json!(n);
-                                }
-                            } else {
-                                *lines = new.iter().map(|n| json!(n)).collect();
-                            }
-                        }
-                    }
-                    _ => {}
-                }
-            }
-        }
-        _ => {}
-    }
-}
-
-/// A TMSL text (a model.bim, a PBIT's `DataModelSchema`) redacted in place. When the text in
-/// place does not read as the redacted model, it is written again whole (`false`).
-fn redact_tmsl(r: &Redactor, text: &str, old: &SemanticModel, new: &SemanticModel) -> (String, bool) {
-    if old == new {
-        return (text.to_string(), true);
-    }
-    let patched = nested_json(text).and_then(|before| {
-        let mut after = before.clone();
-        put_expressions(&mut after, &changed_expressions(old, new), 0);
-        r.walk(Doc::Model, &mut after, "", false, &mut Vec::new(), 0);
-        redact_patch::json(text, &before, &after)
-    });
-    match patched {
-        Some(t) if bicraft_tmsl::read(t.trim_start_matches('\u{feff}')).is_ok_and(|m| m == *new) => (t, true),
-        _ => (bicraft_tmsl::write(new), false),
-    }
 }
 
 /// One file of a project.
@@ -1253,13 +1642,50 @@ struct ProjectFile {
     text: Option<(String, bicraft_opc::Encoding)>,
 }
 
+/// `path` relative to `root`, with `/`.
+fn relative(root: &Path, path: &Path) -> Result<String, String> {
+    Ok(path
+        .strip_prefix(root)
+        .map_err(|_| format!("{}: outside the project's folder", path.display()))?
+        .components()
+        .map(|c| c.as_os_str().to_string_lossy())
+        .collect::<Vec<_>>()
+        .join("/"))
+}
+
+/// Whether a file is one of a project whose model is in the form `format`: a copy, a backup or the
+/// model in its other form, which nothing reads, may be an older version.
+fn is_project_file(rel: &str, format: bicraft_pbip::ModelFormat) -> bool {
+    let l = rel.to_ascii_lowercase();
+    let Some((top, rest)) = l.split_once('/') else {
+        return true;
+    };
+    if top.ends_with(".semanticmodel") {
+        let tmdl = format == bicraft_pbip::ModelFormat::Tmdl;
+        if l.ends_with(".bim") {
+            return !tmdl && rest == "model.bim";
+        }
+        if rest.starts_with("definition/") {
+            return tmdl && rest.ends_with(".tmdl");
+        }
+        // (a script tab: queries that nothing in the project reads)
+        if rest.ends_with(".tmdl") {
+            return false;
+        }
+    }
+    let resource = rest.starts_with("staticresources/") || is_visual_code(rest);
+    resource || text_part(rel, b" ").is_some()
+}
+
 /// The files of a project to copy: its `.pbip` and its two folders without their `.pbi` folders
-/// (the machine's settings and the data cache). `Err`: a file that does not read.
+/// (the machine's settings and the data cache). What is no file of a project is left out and named in
+/// `done`. `Err`: a file that does not read.
 fn project_files(
     root: &Path,
     pbip: &Path,
     folders: &[&Path],
-    notes: &mut Vec<String>,
+    format: bicraft_pbip::ModelFormat,
+    done: &mut Outcome,
 ) -> Result<Vec<ProjectFile>, String> {
     let mut paths = vec![pbip.to_path_buf()];
     let mut links = 0usize;
@@ -1275,8 +1701,11 @@ fn project_files(
             if kind.is_symlink() {
                 links += 1;
             } else if kind.is_dir() {
-                if !e.file_name().eq_ignore_ascii_case(".pbi") {
+                // (a hidden folder is a tool's own)
+                if !e.file_name().to_string_lossy().starts_with('.') {
                     stack.push((e.path(), depth + 1));
+                } else if !e.file_name().eq_ignore_ascii_case(".pbi") {
+                    done.removed.push(relative(root, &e.path())?);
                 }
             } else {
                 paths.push(e.path());
@@ -1287,18 +1716,17 @@ fn project_files(
         }
     }
     if links > 0 {
-        notes.push(format!("{links} links to other files or folders were not copied"));
+        done.notes
+            .push(format!("{links} links to other files or folders were not copied"));
     }
     paths.sort();
     let mut out = Vec::with_capacity(paths.len());
     for from in paths {
-        let rel = from
-            .strip_prefix(root)
-            .map_err(|_| format!("{}: outside the project's folder", from.display()))?
-            .components()
-            .map(|c| c.as_os_str().to_string_lossy())
-            .collect::<Vec<_>>()
-            .join("/");
+        let rel = relative(root, &from)?;
+        if !is_project_file(&rel, format) {
+            done.removed.push(rel);
+            continue;
+        }
         let len = std::fs::metadata(&from)
             .map_err(|e| format!("{}: {e}", from.display()))?
             .len();
@@ -1374,9 +1802,89 @@ fn write_file(path: &Path, bytes: &[u8]) -> Result<(), String> {
 #[derive(Default)]
 struct Outcome {
     removed: Vec<String>,
+    /// What the copy leaves out, whatever it said.
+    left_out: Removed,
+    /// What it keeps because it is harmless or has to be there: a code ([`KEPT`]) and where.
+    kept: std::collections::BTreeSet<(&'static str, String)>,
     notes: Vec<String>,
     data_values: usize,
+    /// What could not be checked: a code ([`UNCHECKED`]) and where.
+    unchecked: std::collections::BTreeSet<(&'static str, String)>,
 }
+
+/// What a copy may hold that could not be checked: its code in the answer, and its words. In the order of the
+/// answer: what is most likely to tell something first.
+const UNCHECKED: &[(&str, &str)] = &[
+    (
+        "in_a_name",
+        "an address, an account or a credential is also part of a name, and names are kept",
+    ),
+    (
+        "rows",
+        "the stored rows of the table are kept: run with data to replace their texts",
+    ),
+    ("data_kept", "the text values of a table could not be replaced"),
+    (
+        "old_rows",
+        "the stored data may keep values that no row has any more",
+    ),
+    ("data_unread", "the stored data could not be searched"),
+    (
+        "numbers",
+        "the numbers, dates and logical values of the table's rows are kept",
+    ),
+    ("query_kept", "a query is not the small one that takes its place"),
+    (
+        "formula_text",
+        "a formula holds a text or a number that is no name of the model: it is kept, and nobody checked it",
+    ),
+    (
+        "report_text",
+        "a text of the report is kept, and nobody checked it: a text box, a title, a filter, a setting",
+    ),
+    (
+        "picture_text",
+        "a picture keeps an account or a credential in the texts beside its image, and pictures are kept",
+    ),
+    ("picture", "a picture is kept as it is: it may show anything"),
+    ("file_text", "the text of a file is kept, and nobody checked it"),
+    ("format_text", "a number format holds a text, which is kept"),
+    ("property", "a property holds a text BIcraft does not know"),
+    ("too_deep", "a text is nested too deep to be read"),
+    ("part_unknown", "a part BIcraft does not know was copied as it is"),
+    ("part_unread", "a part does not read as what its name says"),
+    (
+        "old_files",
+        "the stored data holds a file that belongs to no table of the model: it was kept",
+    ),
+    (
+        "backup_text",
+        "a document of the stored data holds a text BIcraft does not know",
+    ),
+    (
+        "metadata_record",
+        "a record of the model's metadata that BIcraft does not know was kept",
+    ),
+    ("font", "a font is kept as it is"),
+    (
+        "visual_code",
+        "the code and the files of a custom visual are kept as they are",
+    ),
+];
+/// What a copy keeps because it is known to be harmless, or because the file needs it: its code in the
+/// answer, and its words.
+const KEPT: &[(&str, &str)] = &[
+    (
+        "names",
+        "names are kept as they are, those that formulas give to variables and columns too: read them",
+    ),
+    (
+        "words",
+        "the words of the file formats, colours, number formats, identifiers, numbers of four digits at most and texts of two characters are kept and not listed",
+    ),
+];
+/// Most of them listed one by one.
+const MAX_UNCHECKED: usize = 100_000;
 
 pub(crate) fn file_redact(s: &mut Session, p: &Value) -> Result<Value, String> {
     allow(p, &["path", "out", "data", "overwrite", "dry_run"])?;
@@ -1455,7 +1963,7 @@ pub(crate) fn file_redact(s: &mut Session, p: &Value) -> Result<Value, String> {
     let scanned = if dry_run {
         0
     } else {
-        match check(s, &private, &r, &pout, &written) {
+        match check(s, &private, &r, &pout, &written, data, &mut done) {
             Ok(n) => n,
             Err(e) => {
                 for f in &written {
@@ -1498,6 +2006,9 @@ pub(crate) fn file_redact(s: &mut Session, p: &Value) -> Result<Value, String> {
             "{kept} values are short, name a schema or an item, or are also part of a name of the model: they were replaced where they are a source, a credential or navigated to, and the model's names were kept"
         ));
     }
+    if data {
+        done.notes.push(DATA_PROMISE.into());
+    }
     let mut result = json!({
         "from": path,
         "out": (!dry_run).then(|| pout.display().to_string()),
@@ -1510,13 +2021,177 @@ pub(crate) fn file_redact(s: &mut Session, p: &Value) -> Result<Value, String> {
         "removed_parts": done.removed,
         "notes": done.notes,
     });
-    if !dry_run && let Some(o) = result.as_object_mut() {
-        o.insert(
-            "verified".into(),
-            json!({"bytes_scanned": scanned, "survivors": 0}),
-        );
+    if let Some(o) = result.as_object_mut() {
+        strip::parts(&mut done.left_out, done.removed.len());
+        let words = |all: &[(&str, &'static str)], code: &str| {
+            all.iter().find(|(c, _)| *c == code).map_or("", |(_, w)| *w)
+        };
+        let left_out: Vec<Value> = done
+            .left_out
+            .iter()
+            .map(|(code, n)| json!({"code": code, "count": n, "what": words(strip::REMOVED, code)}))
+            .collect();
+        o.insert("left_out".into(), json!(left_out));
+        if !dry_run {
+            let listed = |all: &std::collections::BTreeSet<(&'static str, String)>,
+                          w: &[(&str, &'static str)]| {
+                let mut all: Vec<_> = all.iter().collect();
+                // (each kind stays in the order of its places)
+                all.sort_by_key(|(code, _)| w.iter().position(|(c, _)| c == code));
+                all.into_iter()
+                    .take(MAX_UNCHECKED)
+                    .map(|(code, at)| {
+                        json!({"code": code, "place": r.placed("", || r.text(at)), "what": words(w, code)})
+                    })
+                    .collect::<Vec<Value>>()
+            };
+            let summary: Vec<Value> = UNCHECKED
+                .iter()
+                .filter_map(|(code, what)| {
+                    let n = done.unchecked.iter().filter(|(c, _)| c == code).count();
+                    (n > 0).then(|| json!({"code": code, "count": n, "what": what}))
+                })
+                .collect();
+            // never anything else: no reading of a copy proves that it holds no secret
+            o.insert("verified".into(), json!(false));
+            o.insert(
+                "check".into(),
+                json!({
+                    "summary": summary,
+                    "bytes_searched": scanned,
+                    "kept": listed(&done.kept, KEPT),
+                    "kept_count": done.kept.len(),
+                    "unchecked": listed(&done.unchecked, UNCHECKED),
+                    "unchecked_count": done.unchecked.len(),
+                }),
+            );
+        }
     }
     Ok(result)
+}
+
+/// What `data` replaces and what it does not.
+const DATA_PROMISE: &str = "with data, the text values of the stored rows, of literal tables and of formulas were replaced; numbers, dates, times, logical and binary values were kept, as were names, titles and pictures";
+
+/// Collects the values of a package's queries, model and parts.
+fn collect_package(
+    r: &mut Redactor,
+    model: Option<&SemanticModel>,
+    package: &bicraft_opc::Package,
+) -> Result<(), String> {
+    let mashup =
+        |e: String| format!("the DataMashup part cannot be read ({e}), so its queries cannot be redacted");
+    let mut docs = Vec::new();
+    for part in package
+        .parts
+        .iter()
+        .filter(|p| is_mashup(&p.name) && !p.is_deferred())
+    {
+        docs.extend(mashup_m_documents(&part.data).map_err(mashup)?);
+    }
+    r.follow(model, &docs);
+    if let Some(m) = model {
+        r.collect_model(m);
+    }
+    for part in package.parts.iter().filter(|p| !is_data_model(&p.name)) {
+        if part.is_deferred() {
+            if is_mashup(&part.name) || text_part(&part.name, b" ").is_some() {
+                return Err(format!(
+                    "the part {} is too large to be read, so it cannot be redacted",
+                    part.name
+                ));
+            }
+            r.unsettled.insert(("part_unknown", part.name.clone()));
+        } else if is_mashup(&part.name) {
+            collect_mashup(r, &part.data).map_err(mashup)?;
+        } else if !part.name.eq_ignore_ascii_case(bicraft_pbix::DATA_MODEL_SCHEMA) {
+            collect_part(r, doc_of(&part.name), &part.name, &part.data);
+        }
+    }
+    Ok(())
+}
+
+/// The part of the queries that were edited and not applied yet.
+const UNAPPLIED: &str = "UnappliedChanges";
+
+/// Whether a file of a project holds the model's own text.
+pub(crate) fn is_model_text(rel: &str) -> bool {
+    let l = rel.to_ascii_lowercase();
+    l.ends_with(".tmdl") || l.ends_with("/model.bim")
+}
+
+/// Collects the properties and annotations of a TMDL script, which no model holds.
+fn collect_script(r: &mut Redactor, text: &str) {
+    for line in text.lines().map(str::trim) {
+        let annotation = ["annotation ", "extendedProperty "]
+            .iter()
+            .find_map(|k| line.strip_prefix(k))
+            .and_then(|l| l.split_once('='))
+            .filter(|(name, _)| is_strong_name(name))
+            .map(|(_, v)| (v, "credential"));
+        let value = annotation.or_else(|| {
+            let (key, v) = line.split_once(':')?;
+            Some((v, property(Doc::Model, key)?))
+        });
+        if let Some((v, kind)) = value {
+            let v = v.trim();
+            let v = v.strip_prefix('"').and_then(|x| x.strip_suffix('"')).unwrap_or(v);
+            r.add(
+                &v.replace("\"\"", "\""),
+                if is_connection_string(v) { "" } else { kind },
+                false,
+            );
+        }
+    }
+}
+
+/// Collects the values of a project's model and files.
+fn collect_project(r: &mut Redactor, model: &SemanticModel, files: &[ProjectFile]) {
+    r.follow(Some(model), &[]);
+    r.collect_model(model);
+    for f in files {
+        if !is_visual_code(&f.rel) {
+            note_name(r, &f.rel);
+        }
+        let Some((text, _)) = &f.text else {
+            if is_picture(&f.rel) {
+                match std::fs::read(&f.from) {
+                    Ok(bytes) => note_picture(r, &f.rel, &bytes),
+                    Err(_) => {
+                        r.unsettled.insert(("part_unread", f.rel.clone()));
+                    }
+                }
+            } else if !is_visual_code(&f.rel) {
+                let known = text_part(&f.rel, b" ").is_some();
+                let code = if known { "part_unread" } else { "part_unknown" };
+                r.unsettled.insert((code, f.rel.clone()));
+            }
+            continue;
+        };
+        if is_visual_code(&f.rel) {
+            continue;
+        }
+        if f.rel.to_ascii_lowercase().ends_with(".tmdl") {
+            // what the model does not carry: the comments, and the scripts beside it
+            for (v, kind) in secrets_in(text, Text::Code) {
+                r.add(&v, kind, false);
+            }
+            r.collect_free(text, None);
+            r.collect_code(text);
+            if !f.rel.contains("/definition/") {
+                collect_script(r, text);
+            }
+        } else if !is_model_text(&f.rel) {
+            collect_part(r, Doc::Report, &f.rel, text.as_bytes());
+        }
+        // a report on a published model: its connection
+        if f.rel.to_ascii_lowercase().ends_with("definition.pbir")
+            && let Some(v) = nested_json(text)
+            && let Some(c) = v.get("datasetReference").and_then(|d| d.get("byConnection"))
+        {
+            r.collect(Doc::Model, c, "", None, 0, 0);
+        }
+    }
 }
 
 fn redact_package(
@@ -1531,51 +2206,39 @@ fn redact_package(
     let Some(Source::Package { package, .. }) = private.source.as_mut() else {
         return Err("internal: the package went away".into());
     };
-    if let Some(m) = &model {
-        r.collect_model(m);
-    }
-    for part in package.parts.iter().filter(|p| !is_data_model(&p.name)) {
-        if part.is_deferred() {
-            if is_mashup(&part.name) || text_part(&part.name, b" ").is_some() {
-                return Err(format!(
-                    "the part {} is too large to be read, so it cannot be redacted",
-                    part.name
-                ));
-            }
-        } else if is_mashup(&part.name) {
-            collect_mashup(r, &part.data).map_err(|e| {
-                format!("the DataMashup part cannot be read ({e}), so its queries cannot be redacted")
-            })?;
-        } else if !part.name.eq_ignore_ascii_case(bicraft_pbix::DATA_MODEL_SCHEMA) {
-            collect_part(r, doc_of(&part.name), &part.name, &part.data);
-        }
-    }
+    collect_package(r, model.as_ref(), package)?;
     r.freeze(model.as_ref());
+    let known = r.known(model.as_ref());
+    // (a PBIX keeps its rows in the DataModel; a PBIT has those its queries write)
+    let has_rows = package.get(bicraft_pbix::DATA_MODEL).is_some();
 
     // the model first: the report's literals of data values need them all
     let new_model = match &model {
-        Some(m) => Some(redact_whole_model(r, m, data, "model")?),
+        Some(m) => Some(copied_model(
+            r,
+            &known,
+            m,
+            data,
+            &|_| has_rows,
+            &mut done.left_out,
+        )?),
         None => None,
     };
     if let (Some(old), Some(new)) = (&model, &new_model) {
         if let Some(part) = package.get(bicraft_pbix::DATA_MODEL_SCHEMA) {
             let (name, stored) = (part.name.clone(), part.stored);
-            let (text, enc) = bicraft_opc::decode_text(&part.name, &part.data).map_err(|e| e.to_string())?;
-            let (text, in_place) = redact_tmsl(r, &text, old, new);
-            if !in_place {
-                done.notes.push("the model's text was written again whole".into());
-            }
-            if old != new {
-                package.put(&name, bicraft_opc::encode_text(&text, enc), stored);
-            }
+            let (_, enc) = bicraft_opc::decode_text(&part.name, &part.data).map_err(|e| e.to_string())?;
+            package.put(
+                &name,
+                bicraft_opc::encode_text(&bicraft_tmsl::write(new), enc),
+                stored,
+            );
             if data {
                 done.notes.push(
                     "a PBIT holds no stored data: `data` replaced its queries' literal data only".into(),
                 );
             }
-        } else if let Some(part) = package.get(bicraft_pbix::DATA_MODEL)
-            && (data || old != new)
-        {
+        } else if let Some(part) = package.get(bicraft_pbix::DATA_MODEL) {
             if dry_run {
                 if data {
                     done.notes
@@ -1584,27 +2247,36 @@ fn redact_package(
             } else {
                 let name = part.name.clone();
                 let bytes = part.bytes().map_err(|e| e.to_string())?.into_owned();
-                let (bytes, n) = write_data_model(&bytes, new, data, r)?;
-                done.data_values = n;
-                package.put(&name, bytes, true);
+                if let Some((bytes, n)) = redact_data_model(&bytes, old, new, data, r, done)? {
+                    done.data_values = n;
+                    package.put(&name, bytes, true);
+                }
             }
         }
     }
     let mut parts = Vec::with_capacity(package.parts.len());
-    let mut sealed = false;
+    let mut gone = Vec::new();
     for mut part in std::mem::take(&mut package.parts) {
-        if part.name.eq_ignore_ascii_case(bicraft_pbix::SECURITY_BINDINGS) {
-            done.removed.push(part.name.clone());
-            sealed = true;
+        // (the seal of the last save, and the queries not applied yet)
+        if [bicraft_pbix::SECURITY_BINDINGS, UNAPPLIED]
+            .iter()
+            .any(|n| part.name.eq_ignore_ascii_case(n))
+        {
+            gone.push(part.name.clone());
             continue;
         }
         let model_part =
             is_data_model(&part.name) || part.name.eq_ignore_ascii_case(bicraft_pbix::DATA_MODEL_SCHEMA);
         if !model_part && !part.is_deferred() {
             if is_mashup(&part.name) {
-                part.data = redact_mashup(r, &part.data, data)?;
+                let docs = mashup_m_documents(&part.data)?;
+                let section = strip::section(&docs, new_model.as_ref());
+                part.data = strip::mashup(&section, bindings_len(&part.data)?)?;
+                let n = done.left_out.entry("queries").or_insert(0);
+                *n = n.saturating_add(docs.len());
             } else if let Some(bytes) = r.placed(&part.name, || {
-                redact_part(r, doc_of(&part.name), &part.name, &part.data)
+                let doc = doc_of(&part.name);
+                redact_part(r, &known, &mut done.left_out, doc, &part.name, &part.data)
             }) {
                 part.data = bytes;
             }
@@ -1612,9 +2284,10 @@ fn redact_package(
         parts.push(part);
     }
     package.parts = parts;
-    if sealed {
-        bicraft_pbix::forget_part(package, bicraft_pbix::SECURITY_BINDINGS);
+    for name in &gone {
+        bicraft_pbix::forget_part(package, name);
     }
+    done.removed.extend(gone);
     private.model = new_model;
     if dry_run {
         return Ok(Vec::new());
@@ -1637,14 +2310,13 @@ fn redact_bim(
 ) -> Result<Vec<PathBuf>, String> {
     let model = private.model.clone().ok_or("internal: no model")?;
     let bytes = std::fs::read(path).map_err(|e| format!("{}: {e}", path.display()))?;
-    let (text, enc) = bicraft_opc::decode_text("model.bim", &bytes).map_err(|e| e.to_string())?;
+    let (_, enc) = bicraft_opc::decode_text("model.bim", &bytes).map_err(|e| e.to_string())?;
+    r.follow(Some(&model), &[]);
     r.collect_model(&model);
     r.freeze(Some(&model));
-    let new = redact_whole_model(r, &model, data, "model")?;
-    let (text, in_place) = redact_tmsl(r, &text, &model, &new);
-    if !in_place {
-        done.notes.push("the model's text was written again whole".into());
-    }
+    let known = r.known(Some(&model));
+    let new = copied_model(r, &known, &model, data, &|_| false, &mut done.left_out)?;
+    let text = bicraft_tmsl::write(&new);
     if data {
         done.notes
             .push("a model.bim holds no stored data: `data` replaced its queries' literal data only".into());
@@ -1691,110 +2363,78 @@ fn redact_project(
     }
     let mut folders = vec![model_dir.as_path()];
     folders.extend(project.report.as_deref());
-    let files = project_files(&project.root, &pbip, &folders, &mut done.notes)?;
-    let model_text = |rel: &str| {
-        let l = rel.to_ascii_lowercase();
-        l.ends_with(".tmdl") || l.ends_with("/model.bim")
-    };
+    let files = project_files(&project.root, &pbip, &folders, project.model_format, done)?;
+    let model_text = is_model_text;
 
-    r.collect_model(&model);
-    for f in &files {
-        let Some((text, _)) = &f.text else { continue };
-        if is_visual_code(&f.rel) {
-            continue;
-        }
-        if f.rel.to_ascii_lowercase().ends_with(".tmdl") {
-            // what the model does not carry: the comments
-            for (v, kind) in secrets_in(text, Text::Code) {
-                r.add(&v, kind, false);
-            }
-        } else if !model_text(&f.rel) {
-            collect_part(r, Doc::Report, &f.rel, text.as_bytes());
-        }
-        // a report on a published model: its connection
-        if f.rel.to_ascii_lowercase().ends_with("definition.pbir")
-            && let Some(v) = nested_json(text)
-            && let Some(c) = v.get("datasetReference").and_then(|d| d.get("byConnection"))
-        {
-            r.collect(Doc::Model, c, "", None, 0, 0);
-        }
-    }
+    collect_project(r, &model, &files);
     r.freeze(Some(&model));
-    let new = redact_whole_model(r, &model, data, "model")?;
+    let known = r.known(Some(&model));
+    // the rows first: a table that has none in the project keeps those its query writes
+    let rows = if dry_run {
+        Ok(None)
+    } else {
+        crate::redact_rows::newest(private, &model)
+    };
+    let has_rows = if dry_run {
+        bicraft_pbip::read_cache_abf(&project).is_ok_and(|c| c.is_some())
+    } else {
+        matches!(&rows, Ok(Some(_)))
+    };
+    let new = copied_model(r, &known, &model, data, &|_| has_rows, &mut done.left_out)?;
 
-    // the model's files, before the stored values are known: a table's name is not data
-    let changed = changed_expressions(&model, &new);
-    // the model's own places are logged; a file's place is said for what only its comments hold
-    let logged = r.log.take();
-    let mut texts: Vec<Option<String>> = files
-        .iter()
-        .map(|f| {
-            let (text, _) = f.text.as_ref().filter(|_| model != new && model_text(&f.rel))?;
-            Some(if f.rel.to_ascii_lowercase().ends_with(".tmdl") {
-                redact_patch::tmdl(text, &changed, &mut |n, line| {
-                    r.placed(&format!("{}: line {n}", f.rel), || tmdl_line(r, line))
-                })
-            } else {
-                redact_tmsl(r, text, &model, &new).0
-            })
-        })
-        .collect();
-    {
-        let mut log = r.log.borrow_mut();
-        log.extend(logged);
-    }
-    // written in place, the files must read as the redacted model; else the model is written again
+    // the model's files are written again whole: nothing of their own text is copied
+    let definition = format!("{}/definition/", file_name(&model_dir));
     let mut whole: Vec<(String, String)> = Vec::new();
-    if model != new && project.model_format == bicraft_pbip::ModelFormat::Tmdl {
-        let prefix = format!("{}/definition/", file_name(&model_dir));
-        let docs: Vec<(String, String)> = files
-            .iter()
-            .zip(&texts)
-            .filter_map(|(f, t)| {
-                let rel = f.rel.strip_prefix(&prefix)?;
-                let text = t.clone().or_else(|| f.text.as_ref().map(|(t, _)| t.clone()))?;
-                rel.to_ascii_lowercase()
-                    .ends_with(".tmdl")
-                    .then(|| (rel.to_string(), text))
-            })
-            .collect();
-        if !bicraft_tmdl::read_documents(&docs).is_ok_and(|m| m == new) {
-            done.notes.push(
-                "the model's TMDL files were written again whole: a value could not be replaced in place"
-                    .into(),
-            );
-            whole = bicraft_tmdl::write_documents(&new)
+    if project.model_format == bicraft_pbip::ModelFormat::Tmdl {
+        let documents = bicraft_tmdl::write_documents(&new);
+        whole.extend(
+            documents
                 .into_iter()
-                .map(|(rel, text)| (format!("{prefix}{rel}"), text))
-                .collect();
-        }
+                .map(|(rel, text)| (format!("{definition}{rel}"), text)),
+        );
+    } else {
+        whole.push((
+            format!("{}/model.bim", file_name(&model_dir)),
+            bicraft_tmsl::write(&new),
+        ));
     }
+    let mut texts: Vec<Option<String>> = files.iter().map(|_| None).collect();
 
     let mut cache = None;
     if !dry_run {
-        match bicraft_pbip::read_cache_abf(&project)
-            .map_err(|e| e.to_string())
-            .and_then(|c| c.map(|c| project_cache(&c, &new, data, r)).transpose())
-        {
-            Ok(Some((bytes, n))) => {
+        match rows.and_then(|rows| {
+            let Some(rows) = rows else { return Ok(None) };
+            let without = rows.without.clone();
+            let cache = project_cache(rows, &model, &new, data, &known, r, done)?;
+            Ok(Some((cache, without)))
+        }) {
+            Ok(Some(((bytes, n), without))) => {
                 done.data_values = n;
                 cache = Some(bytes);
                 done.notes.push(
-                    "the copy's .pbi folder holds only cache.abf, rebuilt from the redacted model: local \
-                     settings and editor state are not copied"
+                    "the copy's .pbi folder holds only cache.abf, rebuilt from the redacted model with the \
+                     newest rows of each table: local settings and editor state are not copied"
                         .into(),
                 );
+                if !without.is_empty() {
+                    let names: Vec<&str> = without.iter().map(String::as_str).collect();
+                    done.notes.push(format!(
+                        "written without rows, since the project keeps none for them as they are defined now: {}",
+                        crate::kept_rows::named(&names)
+                    ));
+                }
             }
             Ok(None) => {
                 done.notes
-                    .push("the source has no .pbi/cache.abf: the copy holds no data".into());
+                    .push("the source keeps no rows in its .pbi folder: the copy holds no data".into());
                 if data {
                     done.notes
                         .push("`data` replaced the queries' literal data only".into());
                 }
             }
             Err(e) => done.notes.push(format!(
-                "no .pbi/cache.abf was written ({e}): the copy holds no data until it is refreshed"
+                "no .pbi/cache.abf was written ({}): the copy holds no data",
+                r.text(&e)
             )),
         }
     } else if data {
@@ -1809,7 +2449,8 @@ fn redact_project(
             .as_ref()
             .filter(|_| !model_text(&f.rel) && !is_visual_code(&f.rel))
         {
-            *slot = Some(r.placed(&f.rel, || redact_text(r, Doc::Report, text)));
+            let new = r.placed(&f.rel, || redact_text(r, Doc::Report, text));
+            *slot = Some(stripped(&f.rel, new, &known, &mut done.left_out));
         }
     }
     private.model = Some(new);
@@ -1833,13 +2474,9 @@ fn redact_project(
         rest.map_or_else(|| dir.join(&top), |r| dir.join(&top).join(r))
     };
     let fill = || -> Result<(), String> {
-        let definition = format!("{}/definition/", file_name(&model_dir));
         for (f, new_text) in files.iter().zip(&texts) {
             let to = renamed(&f.rel);
-            if !whole.is_empty()
-                && f.rel.starts_with(&definition)
-                && f.rel.to_ascii_lowercase().ends_with(".tmdl")
-            {
+            if model_text(&f.rel) {
                 continue;
             }
             match (&f.text, new_text) {
@@ -1883,26 +2520,6 @@ fn file_name(p: &Path) -> String {
         .and_then(|n| n.to_str())
         .unwrap_or_default()
         .to_string()
-}
-
-/// A TMDL line outside the changed expressions: a property of a data source whole, any other
-/// by content.
-fn tmdl_line(r: &Redactor, line: &str) -> String {
-    if let Some((key, value)) = line.split_once(':')
-        && property(Doc::Model, key.trim()).is_some()
-    {
-        let v = value.trim();
-        let bare = v.strip_prefix('"').and_then(|x| x.strip_suffix('"')).unwrap_or(v);
-        if let Some(p) = r.whole(&bare.replace("\"\"", "\"")) {
-            let at = value.find(bare).unwrap_or(0);
-            return format!(
-                "{key}:{}{p}{}",
-                value.get(..at).unwrap_or_default(),
-                value.get(at + bare.len()..).unwrap_or_default()
-            );
-        }
-    }
-    r.text(line)
 }
 
 /// A viewer's Redact a copy (`{action: "redact", data?}`, [`crate::Session::export_view`]): the
@@ -1961,6 +2578,8 @@ pub(crate) fn redact_on(s: &Session, p: &Value) -> Result<crate::export_data::Vi
             "data_values",
             "removed_parts",
             "verified",
+            "left_out",
+            "check",
         ] {
             if let Some(v) = done.get(k) {
                 result.insert(k.into(), v.clone());
@@ -1989,29 +2608,77 @@ fn is_data_model(name: &str) -> bool {
     name.eq_ignore_ascii_case(bicraft_pbix::DATA_MODEL)
 }
 
-/// A project's `.pbi/cache.abf` rebuilt for the redacted model (aligned with the cache's own
-/// model first, as a conversion does), and the number of data values replaced.
+/// A project's `.pbi/cache.abf` with its newest rows and the redacted model `new` of `model` (aligned
+/// with the backup's own model first, as a conversion does), and the number of data values replaced.
 fn project_cache(
-    cache: &[u8],
+    rows: crate::redact_rows::Rows,
     model: &SemanticModel,
+    new: &SemanticModel,
+    data: bool,
+    known: &Known,
+    r: &mut Redactor,
+    done: &mut Outcome,
+) -> Result<(Vec<u8>, usize), String> {
+    let held = bicraft_pbix::read_data_model(&rows.bytes).map_err(|e| format!("it cannot be read: {e}"))?;
+    // the partitions the rows were read by are the backup's, not the project's files'
+    let new = if rows.model == *model {
+        new.clone()
+    } else {
+        let log = r.log.take();
+        let shaped = copied_model(r, known, &rows.model, data, &|_| true, &mut Removed::new());
+        r.log.replace(log);
+        shaped?
+    };
+    let new = crate::convert::align_with_cache(&new, &held);
+    let written = redact_data_model(&rows.bytes, &held, &new, data, r, done)?;
+    Ok(written.unwrap_or((rows.bytes, r.data.len())))
+}
+
+/// [`write_data_model`] of the model `new` in place of `old`, without what the backup keeps of deleted
+/// rows; `None`: it stays as it is.
+fn redact_data_model(
+    bytes: &[u8],
+    old: &SemanticModel,
+    new: &SemanticModel,
     data: bool,
     r: &mut Redactor,
-) -> Result<(Vec<u8>, usize), String> {
-    let cached = bicraft_pbix::read_data_model(cache).map_err(|e| format!("it cannot be read: {e}"))?;
-    let aligned = crate::convert::align_with_cache(model, &cached);
-    write_data_model(cache, &aligned, data, r)
+    done: &mut Outcome,
+) -> Result<Option<(Vec<u8>, usize)>, String> {
+    let limits = bicraft_pbix::DataModelLimits::default();
+    // (the check says it when the data does not read)
+    let unused = crate::redact_rows::unused_texts(bytes, old).unwrap_or_default();
+    let mut again: Vec<String> = unused.into_iter().map(|(t, _)| t).collect();
+    again.dedup();
+    let written = if data || old != new || !again.is_empty() {
+        let (bytes, n, kept) = write_data_model(bytes, new, data, &again, r)?;
+        done.unchecked.extend(kept.into_iter().map(|t| ("data_kept", t)));
+        Some((bytes, n))
+    } else {
+        None
+    };
+    let now = written.as_ref().map_or(bytes, |(b, _)| b.as_slice());
+    match bicraft_pbix::metadata_save::without_deleted_rows(now, &limits) {
+        Ok(Some(clean)) => Ok(Some((clean, r.data.len()))),
+        Ok(None) => Ok(written),
+        Err(_) => {
+            done.unchecked.insert(("old_rows", "DataModel".into()));
+            Ok(written)
+        }
+    }
 }
 
 /// A `DataModel` (a PBIX part or a project's `cache.abf`) with the redacted model: each table
 /// whose (redacted) query changed keeps its stored rows; with `data`, every import and
-/// calculated table's stored text values are replaced. Returns its bytes and the number of
-/// distinct data values replaced.
+/// calculated table's stored text values are replaced. The tables `again` are written again with
+/// the values their rows have. Returns its bytes, the number of distinct data values replaced and, with
+/// `data`, the tables whose texts were kept.
 fn write_data_model(
     bytes: &[u8],
     model: &SemanticModel,
     data: bool,
+    again: &[String],
     r: &mut Redactor,
-) -> Result<(Vec<u8>, usize), String> {
+) -> Result<(Vec<u8>, usize, Vec<String>), String> {
     let editor =
         DataModelEditor::open(bytes, &bicraft_pbix::DataModelLimits::default()).map_err(|e| e.to_string())?;
     let import: Vec<String> = model
@@ -2019,20 +2686,42 @@ fn write_data_model(
         .iter()
         .filter(|t| {
             !t.partitions.is_empty()
-                && t.partitions
-                    .iter()
-                    .all(|p| crate::mquery::is_m(&p.source_type) || is_calculated(&p.source_type))
+                && t.partitions.iter().all(|p| {
+                    crate::mquery::is_m(&p.source_type)
+                        || is_calculated(&p.source_type)
+                        || p.source_type.eq_ignore_ascii_case("policyRange")
+                })
                 && editor.row_count(&t.name).ok().flatten().is_some()
         })
         .map(|t| t.name.clone())
         .collect();
-    let refresh: Vec<String> = if data { import.clone() } else { Vec::new() };
+    // (the names of a calculation group's items are the model's)
+    let holds_texts = |t: &&bicraft_model::Table| {
+        let group = |p: &bicraft_model::Partition| p.source_type.eq_ignore_ascii_case("calculationGroup");
+        !import.contains(&t.name)
+            && !t.partitions.iter().any(group)
+            && editor.row_count(&t.name).ok().flatten().is_some_and(|n| n > 0)
+            && t.columns
+                .iter()
+                .any(|c| c.data_type == bicraft_model::DataType::String && !c.is_row_number())
+    };
+    let kept: Vec<String> = if data {
+        let of = model.tables.iter().filter(holds_texts);
+        of.map(|t| t.name.clone()).collect()
+    } else {
+        Vec::new()
+    };
+    let refresh: Vec<String> = if data {
+        import.clone()
+    } else {
+        import.iter().filter(|t| again.contains(t)).cloned().collect()
+    };
     let changes = editor.changes_refreshing(model, &refresh);
     if changes.is_empty() {
         let out = editor
             .write(model, &StructuralData::default())
             .map_err(|e| e.to_string())?;
-        return Ok((out, r.data.len()));
+        return Ok((out, r.data.len(), kept));
     }
     let stored: Vec<String> = changes
         .replaced_tables
@@ -2078,7 +2767,7 @@ fn write_data_model(
     let out = editor
         .into_refreshed(&g.model, g.data, &g.partitions, &refresh, None)
         .map_err(|e| e.to_string())?;
-    Ok((out, r.data.len()))
+    Ok((out, r.data.len(), kept))
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -2086,25 +2775,27 @@ fn write_data_model(
 // ---------------------------------------------------------------------------------------------
 
 /// Whether two JSON values differ by their strings only.
-fn same_shape(a: &Value, b: &Value, depth: usize) -> bool {
+fn same_shape(r: &Redactor, a: &Value, b: &Value, depth: usize) -> bool {
     if depth > 200 {
         return true;
     }
     match (a, b) {
         (Value::String(_), Value::String(_)) => true,
         (Value::Array(a), Value::Array(b)) => {
-            a.len() == b.len() && a.iter().zip(b).all(|(a, b)| same_shape(a, b, depth + 1))
+            a.len() == b.len() && a.iter().zip(b).all(|(a, b)| same_shape(r, a, b, depth + 1))
         }
         (Value::Object(a), Value::Object(b)) => {
             a.len() == b.len()
-                && a.iter()
-                    .all(|(k, x)| b.get(k).is_some_and(|y| same_shape(x, y, depth + 1)))
+                && a.iter().all(|(k, x)| {
+                    let y = b.get(k).or_else(|| b.get(&r.key(k)?));
+                    y.is_some_and(|y| same_shape(r, x, y, depth + 1))
+                })
         }
         (a, b) => a == b,
     }
 }
 
-/// The objects of a model, by name.
+/// The objects of a model, by name: a table written again may come after the others.
 fn outline(m: &SemanticModel) -> Vec<String> {
     let mut out: Vec<String> = m.expressions.iter().map(|e| format!("q {}", e.name)).collect();
     for t in &m.tables {
@@ -2113,16 +2804,17 @@ fn outline(m: &SemanticModel) -> Vec<String> {
             t.columns
                 .iter()
                 .filter(|c| !c.is_row_number())
-                .map(|c| format!("c {}", c.name)),
+                .map(|c| format!("c {}\n{}", t.name, c.name)),
         );
         out.extend(
             t.measures
                 .iter()
-                .map(|x| format!("m {} = {}", x.name, x.expression.trim())),
+                .map(|x| format!("m {}\n{} = {}", t.name, x.name, x.expression.trim())),
         );
     }
     out.extend(m.roles.iter().map(|x| format!("r {}", x.name)));
     out.push(format!("{} relationships", m.relationships.len()));
+    out.sort_unstable();
     out
 }
 
@@ -2134,6 +2826,8 @@ fn check(
     r: &Redactor,
     out: &Path,
     written: &[PathBuf],
+    data: bool,
+    done: &mut Outcome,
 ) -> Result<u64, String> {
     let mut again = s.private();
     again
@@ -2167,7 +2861,7 @@ fn check(
                 serde_json::to_value(a).map_err(|e| e.to_string())?,
                 serde_json::to_value(b).map_err(|e| e.to_string())?,
             );
-            if !same_shape(&a, &b, 0) {
+            if !same_shape(r, &a, &b, 0) {
                 return Err("the redacted copy does not hold the same report".into());
             }
         }
@@ -2179,52 +2873,193 @@ fn check(
         }
         _ => {}
     }
-    verify(r, written)
+    search_again(r, &again, done)?;
+    let scanned = verify(r, again.model.as_ref(), written, done)?;
+    look_at_all(r, &again, written, data, done)?;
+    Ok(scanned)
+}
+
+/// Reads the finished copy once more and lists what it says that is not known to be harmless
+/// ([`crate::redact_audit`]).
+fn look_at_all(
+    r: &Redactor,
+    again: &Session,
+    written: &[PathBuf],
+    data: bool,
+    done: &mut Outcome,
+) -> Result<(), String> {
+    let mut known = r.known(again.model.as_ref());
+    let mut parts: Vec<(String, std::borrow::Cow<'_, [u8]>)> = Vec::new();
+    match &again.source {
+        Some(Source::Package { package, .. }) => {
+            for p in &package.parts {
+                let bytes = if p.is_deferred() && !is_data_model(&p.name) {
+                    // (too large to be read, and said to be unknown)
+                    Default::default()
+                } else {
+                    p.bytes().map_err(|e| e.to_string())?
+                };
+                parts.push((p.name.clone(), bytes));
+            }
+        }
+        Some(Source::Project { .. }) => {
+            // (as they were written: `red.pbip` alone names `./red.pbip`)
+            let root = written.first().and_then(|w| w.parent());
+            let root = root.unwrap_or(Path::new(""));
+            let mut files = Vec::new();
+            for w in written {
+                collect_files(w, &mut files);
+            }
+            for f in files {
+                let bytes = std::fs::read(&f).map_err(|e| format!("{}: {e}", f.display()))?;
+                parts.push((relative(root, &f)?, bytes.into()));
+            }
+        }
+        _ => {}
+    }
+    // the names first: what refers to them is no text of its own
+    for (name, bytes) in &parts {
+        if !is_visual_code(name)
+            && !is_model_text(name)
+            && let Some(v) = text_part(name, bytes).and_then(|(t, _)| nested_json(&t))
+        {
+            let mut names = Vec::new();
+            Audit::names_in(&v, &mut names, 0);
+            names.iter().for_each(|n| known.add_name(n));
+        }
+    }
+    let mut audit = Audit::new(&known, data);
+    if let Some(m) = &again.model {
+        audit.model(m);
+    }
+    if !parts.is_empty() {
+        audit.files(parts.iter().map(|(n, _)| n.clone()));
+    }
+    for (name, bytes) in &parts {
+        let model_part = name.eq_ignore_ascii_case(bicraft_pbix::DATA_MODEL_SCHEMA);
+        if is_data_model(name) || name.to_ascii_lowercase().ends_with("cache.abf") {
+            let Some(m) = &again.model else { continue };
+            let limits = bicraft_pbix::DataModelLimits::default();
+            match bicraft_pbix::read_data_model_keeping(bytes, &limits) {
+                Ok((_, Some(abf))) => audit.backup(name, &abf, m),
+                _ => {
+                    done.unchecked.insert(("data_unread", name.clone()));
+                }
+            }
+            let Ok(editor) = DataModelEditor::open(bytes, &limits) else {
+                done.unchecked.insert(("data_unread", name.clone()));
+                continue;
+            };
+            for t in &m.tables {
+                match editor.row_count(&t.name) {
+                    Ok(Some(n)) if n > 0 => audit.rows(t),
+                    Ok(_) => {}
+                    // (rows that cannot be counted may be there)
+                    Err(_) => {
+                        done.unchecked.insert(("data_unread", t.name.clone()));
+                    }
+                }
+            }
+        } else if is_mashup(name) {
+            // (it is written anew: its queries were looked at with the model's)
+            let docs = mashup_m_documents(bytes)?;
+            let section = docs.first().map_or("", String::as_str);
+            if *bytes != strip::mashup(section, bindings_len(bytes)?)? {
+                done.unchecked.insert(("part_unread", name.clone()));
+            }
+        } else if !model_part {
+            audit.part(name, bytes);
+        }
+    }
+    done.kept.extend(audit.kept);
+    done.unchecked.extend(audit.doubts);
+    Ok(())
+}
+
+/// Collects the finished copy as a source is collected: a value found at a secret's place, or that reads
+/// as one, is a survivor, whatever the redaction believes. What could not be settled goes to `done`.
+fn search_again(r: &Redactor, again: &Session, done: &mut Outcome) -> Result<(), String> {
+    let mut found = Redactor::default();
+    match (&again.source, &again.model) {
+        (Some(Source::Package { package, .. }), m) => collect_package(&mut found, m.as_ref(), package)?,
+        (Some(Source::Project { project, path }), Some(m)) => {
+            let model_dir = project.semantic_model.clone().ok_or("the project has no model")?;
+            let mut folders = vec![model_dir.as_path()];
+            folders.extend(project.report.as_deref());
+            let mut left = Outcome::default();
+            // (from the project's folder, as the model's: `red.pbip` alone names `./red.pbip`)
+            let pbip = path
+                .file_name()
+                .map_or_else(|| path.clone(), |n| project.root.join(n));
+            let files = project_files(&project.root, &pbip, &folders, project.model_format, &mut left)?;
+            collect_project(&mut found, m, &files);
+        }
+        (_, Some(m)) => {
+            found.follow(Some(m), &[]);
+            found.collect_model(m);
+        }
+        _ => {}
+    }
+    let kinds: HashMap<&str, &str> = found.by_kind.iter().map(|(k, p)| (p.as_str(), *k)).collect();
+    let mut all: Vec<(&String, &String)> = found.map.iter().chain(&found.local).collect();
+    all.sort_unstable();
+    for (value, placeholder) in all {
+        let kind = kinds.get(placeholder.as_str()).copied().unwrap_or("value");
+        if !r.names.iter().any(|n| n.contains(value.as_str())) {
+            return Err(format!("a {kind} survives in the copy"));
+        }
+        done.unchecked.insert(("in_a_name", kind.to_string()));
+    }
+    if r.named_credential {
+        done.unchecked.insert(("in_a_name", "credential".into()));
+    }
+    // (what a query left open went with the queries)
+    let open = std::mem::take(&mut found.unsettled).into_iter();
+    done.unchecked
+        .extend(open.filter(|(code, _)| UNCHECKED.iter().any(|(c, _)| c == code)));
+    Ok(())
 }
 
 /// Searches every written byte for the collected values; returns the bytes scanned.
-fn verify(r: &Redactor, written: &[PathBuf]) -> Result<u64, String> {
-    let mut needles: Vec<(&str, Vec<u8>)> = Vec::new();
-    for k in r.map.keys().filter(|k| k.len() >= MIN_SUBSTRING) {
-        let json = escaped(k);
-        for text in std::iter::once(k.as_str()).chain((json != *k).then_some(json.as_str())) {
-            needles.push((k.as_str(), text.as_bytes().to_vec()));
-            needles.push((
-                k.as_str(),
-                text.encode_utf16().flat_map(u16::to_le_bytes).collect(),
-            ));
-        }
-    }
+fn verify(
+    r: &Redactor,
+    model: Option<&SemanticModel>,
+    written: &[PathBuf],
+    done: &mut Outcome,
+) -> Result<u64, String> {
     let kinds: HashMap<&str, &str> = r.by_kind.iter().map(|(k, p)| (p.as_str(), *k)).collect();
-    let kind_of = |k: &str| {
-        r.map
-            .get(k)
-            .and_then(|p| kinds.get(p.as_str()))
-            .copied()
-            .unwrap_or("value")
+    let needles = |code: bool| {
+        let all = r.map.iter().filter_map(|(k, p)| {
+            let kind = kinds.get(p.as_str()).copied().unwrap_or("value");
+            // a visual's code names public addresses and its author; a credential in it is another
+            // matter
+            (k.len() >= MIN_SUBSTRING && (!code || matches!(kind, "credential" | "connection")))
+                .then_some((k, kind))
+        });
+        let spelled = all.flat_map(|(k, kind)| {
+            [k.clone(), escaped(k)].into_iter().flat_map(move |text| {
+                let wide = text.encode_utf16().flat_map(u16::to_le_bytes).collect();
+                [(text.into_bytes(), kind), (wide, kind)]
+            })
+        });
+        crate::redact_values::Values::new(spelled)
     };
-    let finders: Vec<(&str, &str, memchr::memmem::Finder<'_>)> = needles
-        .iter()
-        .map(|(k, n)| (*k, kind_of(k), memchr::memmem::Finder::new(n)))
-        .collect();
+    let (everywhere, in_code) = (needles(false), needles(true));
     let mut scanned = 0u64;
     let mut scan = |what: &str, bytes: &[u8]| -> Result<(), String> {
         scanned = scanned.saturating_add(bytes.len() as u64);
-        // a visual's code names public addresses and its author; a credential in it is another
-        // matter
-        let code = is_visual_code(what);
-        for (_, kind, f) in &finders {
-            if code && !matches!(*kind, "credential" | "connection") {
-                continue;
-            }
-            if f.find(bytes).is_some() {
-                let hint = if what.contains("DataModel") || what.contains("cache.abf") {
-                    " (it is in the stored data: run with data: true)"
-                } else {
-                    ""
-                };
-                return Err(format!("a redacted {kind} survives in {what}{hint}"));
-            }
+        let values = if is_visual_code(what) {
+            &in_code
+        } else {
+            &everywhere
+        };
+        if let Some((_, _, kind)) = values.next(bytes, 0) {
+            let hint = if what.contains("DataModel") || what.contains("cache.abf") {
+                " (it is in the stored data: run with data: true)"
+            } else {
+                ""
+            };
+            return Err(format!("a redacted {kind} survives in {what}{hint}"));
         }
         Ok(())
     };
@@ -2247,24 +3082,16 @@ fn verify(r: &Redactor, written: &[PathBuf]) -> Result<u64, String> {
         if !is_pkg {
             scan(&label, &bytes)?;
         }
-        if name == "cache.abf"
-            && let Ok((_, Some(abf))) =
-                bicraft_pbix::read_data_model_keeping(&bytes, &bicraft_pbix::DataModelLimits::default())
-        {
-            scan("the decompressed .pbi/cache.abf", &abf)?;
+        if name == "cache.abf" {
+            verify_data("cache.abf", &bytes, model, &mut scan, done)?;
         }
         if is_pkg {
             let pkg = bicraft_opc::Package::read_bytes(&bytes).map_err(|e| e.to_string())?;
             for part in &pkg.parts {
                 scan(&format!("part {}", part.name), part.name.as_bytes())?;
                 scan(&format!("part {}", part.name), &part.data)?;
-                if is_data_model(&part.name)
-                    && let Ok((_, Some(abf))) = bicraft_pbix::read_data_model_keeping(
-                        &part.data,
-                        &bicraft_pbix::DataModelLimits::default(),
-                    )
-                {
-                    scan("the decompressed DataModel", &abf)?;
+                if is_data_model(&part.name) {
+                    verify_data("DataModel", &part.data, model, &mut scan, done)?;
                 }
                 if is_mashup(&part.name) {
                     walk_mashup(&part.data, &mut |name, data| {
@@ -2287,6 +3114,59 @@ fn verify(r: &Redactor, written: &[PathBuf]) -> Result<u64, String> {
     Ok(scanned)
 }
 
+/// Searches bytes, given what they are; an error names a survivor.
+type Scan<'a> = dyn FnMut(&str, &[u8]) -> Result<(), String> + 'a;
+
+/// Searches a written `DataModel` with `scan`: its backup, and the texts of its columns, which the
+/// backup may hold compressed. What does not read is told in `done`.
+fn verify_data(
+    name: &str,
+    part: &[u8],
+    model: Option<&SemanticModel>,
+    scan: &mut Scan<'_>,
+    done: &mut Outcome,
+) -> Result<(), String> {
+    let limits = bicraft_pbix::DataModelLimits::default();
+    let Ok((_, Some(abf))) = bicraft_pbix::read_data_model_keeping(part, &limits) else {
+        done.unchecked.insert(("data_unread", name.into()));
+        return Ok(());
+    };
+    scan(&format!("the decompressed {name}"), &abf)?;
+    match crate::redact_rows::metadata_texts(&abf) {
+        Ok(all) => {
+            for (table, text) in all {
+                let sure = |k: &str| matches!(k, "credential" | "connection" | "url" | "account");
+                if secrets_in(&text, Text::Code)
+                    .iter()
+                    .any(|(v, k)| sure(k) && !is_plain_word(v))
+                {
+                    done.unchecked.insert(("metadata_record", table));
+                }
+            }
+        }
+        Err(_) => {
+            done.unchecked.insert(("data_unread", name.into()));
+        }
+    }
+    let Some(model) = model else { return Ok(()) };
+    let mut survivor = None;
+    let read = crate::redact_rows::texts(part, model, &mut |table, column, all, unused| {
+        if unused {
+            done.unchecked.insert(("old_rows", format!("{table}[{column}]")));
+        }
+        scan(&format!("the {name}'s stored texts"), all.as_bytes())
+            .inspect_err(|e| survivor = Some(e.clone()))
+    });
+    match (survivor, read) {
+        (Some(e), _) => Err(e),
+        (None, Err(_)) => {
+            done.unchecked.insert(("data_unread", name.into()));
+            Ok(())
+        }
+        (None, Ok(())) => Ok(()),
+    }
+}
+
 /// Fails when a query of the reopened copy still holds, at a secret's place, a value replaced
 /// at its places only.
 fn verify_places(r: &Redactor, m: &SemanticModel) -> Result<(), String> {
@@ -2301,7 +3181,8 @@ fn verify_places(r: &Redactor, m: &SemanticModel) -> Result<(), String> {
 /// The kind of a value an M text still holds at a secret's place.
 fn place_survivor(r: &Redactor, m: &str, own: Option<&str>) -> Option<&'static str> {
     let replaced = |v: &String| r.local.contains_key(v) || r.map.contains_key(v);
-    let sql = crate::redact_m::sql_literals(m)
+    let sql = r
+        .sql_names(m, own)
         .into_values()
         .flatten()
         .find(|n| replaced(&n.name));

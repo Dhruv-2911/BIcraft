@@ -8601,6 +8601,8 @@ measures.
 
 ### G104. Redact secrets left (2026-11-20)
 
+- **Since 0.15.2**: [G876](#g876-a-redacted-copy-what-is-told-and-not-settled-2026-12-26) has the wide search, the check of the finished file and what it leaves.
+
 - **Done.** `file.redact {path, out, data?}`, `bicraft-cli redact` and File › Export › Redact a copy
   for sharing write a PBIX, PBIT or PBIP copy whose connection strings, credentials, servers,
   databases, paths and URLs (also URLs inside report text) are stable placeholders, and with
@@ -13077,8 +13079,6 @@ calling a hidden measure unnecessary when a report's title shows it.
     SQLite applies the one of the part the value comes from.
   - A computed column of a SQLite table with a value outside the SQL subset in one row is an error in all of
     them, said so; the other rows could be given.
-  - Redaction: a text after a nested `let` loses the field it is the value of, so
-    `[Password = let a = 1 in "…"]` is not seen as a password's (`placed`, `crates/data/src/m/scan.rs`; G104).
   - Code written twice: the pool of `crates/vertipaq/src/encode/dictionary.rs` beside the scan's; the page
     loop of `crates/parquet/src/nested.rs` beside `column.rs`; a SQLite record laid over its columns, three
     times.
@@ -15462,7 +15462,7 @@ A PBIX has the newest rows known; the open project, its copies and its next refr
   `cache.abf` was the newer data, it starts a file that holds the refreshed tables only.
 - **Not shown.** After such a refresh the session reads no other table from the cache, though it holds them: a table over a
   database says it has no rows, and a PBIX saved then has them (`Ctx::stored`, `crates/engine/src/preview.rs`).
-- **Older in copies.** `file.redact` of a project copies the rows of `cache.abf`, whatever the last refresh read. A project saved
+- **Older in copies.** (`file.redact` of a project has the newest rows since 0.15.2, [G877](history/gaps-done.md#g877-a-redacted-project-has-the-rows-of-an-older-refresh-2026-12-26-closed-2026-12-26).) A project saved
   as another project has the older cache beside the newer kept rows: BIcraft shows the newer, Desktop the older.
 - **How.** The evaluator, `carry` and the refresh take the rows of a table as `Kept::of` does (`crates/engine/src/kept_rows.rs`, the note
   `rows_of`): data columns by their source, calculated columns computed when read; a table the file does not hold comes from the
@@ -16727,6 +16727,64 @@ customers, subtotals, eight measures in one visual, ten visuals after a click: w
 - **Where.** `crates/collation/src/linguistic.rs`, `tailoring.rs`, `crates/engine/src/preview_plans.rs`, `preview_sort.rs`, `preview_eval_ranks.rs`
   (`first_codes`), `preview_eval_tables.rs` (`summarize_columns_eval`), `crates/engine/examples/around_scan.rs`.
 - **Effort.** Given at each point. **Priority.** P2.
+
+### G876. A redacted copy: what is told and not settled (2026-12-26)
+
+- **What.** `file.redact` found a secret by what it looks like, and kept the rest. Seen with made-up data on the published builds: whatever forms it is
+  taught, others stay.
+- **Done (2026-12-26, 0.15.2, branches `claude/fix-0-15-2` and `claude/fix-0-15-2-review`).** More forms recognised (`redact_wide.rs`, `redact_find.rs`), the
+  finished file collected again from nothing, a project's newest rows, deleted rows zeroed, files that are none of a project's left out. The review hid 390
+  secrets: 181 stayed in a copy said to be verified, 33 after its corrections.
+- **Done (2026-12-26, branch `claude/fix-0-15-2-keep-known`): the reverse rule.** The copy keeps what is known to be harmless; the rest is left out or listed with
+  its place ([import-sources.md](formats/import-sources.md#fileredact)). Three ways were built and measured on the same cases, the last two with the same treatment of
+  everything that is not Power Query:
+  - **A**: the base, which looks for secrets. **B**: in each query, every text, comment, number and name becomes a placeholder, but the names of the
+    file's objects and steps and known words. **C**: each query is replaced by a small one with the same columns and types.
+  - The cases: 390 written again from the review's description (its generator was not kept; these are harsher: they cross 13 ways to write a value with
+    18 places, so A leaves 140 of them in silence and not 33), and a fresh draw of 250 by a generator with a seed, committed before any code changed and not changed since
+    (`redact_cases.rs`, `tests/vectors/redact/`). A secret counts as listed when the answer names its place because of it.
+
+  | | A | B | C |
+  |---|---|---|---|
+  | review's 390: gone / listed / in silence | 234 / 16 / 140 | 363 / 27 / 0 | 363 / 27 / 0 |
+  | fresh 250: gone / listed / in silence | 10 / 15 / 225 | 181 / 66 / 3 | 184 / 66 / 0 |
+  | refused | 0 | 0 | 0 |
+  | ordinary files copied and opened again, of 80 | 80 | 80 | 80 |
+  | measures and visuals with the same value, without `--data`, of the 1,691 that have one in the source | 1,691 | 1,466 | 1,691 |
+  | the queries still read as Power Query | not measured | not measured | yes, each is the small one or listed |
+  | what a reader loses | the values recognised | the texts and numbers of the queries, a refresh, the rows a query writes itself | the text, steps and shape of the queries, a refresh |
+
+  - Another 187 measures have no value in the source, since the rows of their tables are not in the file: in C's copy they are blank.
+  - B's three are names of steps. It would need them renamed, and each other kind of token settled one by one. C needs one rule, which the finished file is
+    checked by: a query is the small one, or it is listed. C is what the copy does now, without an option.
+  - A query that writes its rows itself (Enter data in a PBIT, a model.bim, a project without a cache) keeps them, computed, or its measures would be blank.
+  - The answer never says verified: `left_out`, `check.kept`, `check.unchecked`; `check.survivors` is gone.
+  - Time and memory, before and after (development build, Linux, 4 cores): a PBIX of 1 M rows and 200 columns 14.1 s and 1.21 GB, 14.9 s and 1.21 GB; a model.bim
+    of 4,000 tables and 4,000 shared queries 34 s and 0.22 GB, 15 s and 0.20 GB.
+  - Tests: `redact_known_tests.rs` (no secret in silence; the same values for the ordinary files), those of `redact_known.rs`; the older ones judge the new copy.
+- **Done (2026-12-26, branch `claude/verify-0-15-2`).** The wider search for addresses had changed the import of a `model.json` too: a partition at `hdfs://…` was read by
+  `Web.Contents`, by `File.Contents` in 0.15.1. It is read as in 0.15.1 again (`only_known_schemes_are_read_as_addresses` in `cdm.rs`).
+- **What a looser option would be.** The shape of the queries, for a fault of Power Query itself: B with every step and field renamed, asked for by name
+  (`queries: "shape"`), its texts listed as kept. S to M.
+- **Left, listed by the answer.** Pictures, fonts, the code of custom visuals, texts of the report and of formulas, stored rows without `data`, numbers and dates with it, names. Each
+  could be replaced on request. A long report gives long lists (20 to 80 places for a template of BIcraft's).
+- **Left, not told one by one.** A secret that is itself a word of the formats (`Password`, `Category`), a colour, a number of four digits, a text of two characters, a GUID
+  under a name that says so. The answer says that such things are kept (`words`).
+- **Found on the way, and gone from the copy.** The log of a `DataModel` says the folder of the machine that saved the file, in the profile of its user: a copy of any file
+  that Desktop saved had it, whatever the version, 0.15.2 included, and no search looked there (no case of either draw is there either: it has a test of its own).
+- **Left.** `dry_run` does not list what the copy would keep. S. A stored file of no table is listed (`old_files`), not taken out. S.
+- **To see in Desktop.** A copy of a file that Desktop saved; one with a `DataMashup` (its queries, metadata and bindings are written anew); a DirectQuery table whose query is an
+  empty table; whether a stored table whose query changed is taken as it is.
+- **Where.** `crates/engine/src/redact.rs`, `redact_strip.rs`, `redact_audit.rs`, `redact_known.rs`, and for what is recognised `redact_wide.rs`, `redact_find.rs`, `redact_m.rs`.
+- **Effort.** S to M each. **Priority.** P2.
+
+### G882. The queries of a model's documentation are searched for secrets, not left out (2026-12-26)
+
+- **What.** `model.document {m_source: "redact"}` writes the text of the queries with the values it recognises replaced, as `file.redact` did before 2026-12-26
+  ([G876](#g876-a-redacted-copy-what-is-told-and-not-settled-2026-12-26)): what it does not recognise stays, and nothing lists it.
+- **Left.** Say so where the choice is made in the app, or write the queries by the shape alone (G876's looser option), or list what was kept. `omit` leaves them out today.
+- **Where.** `redact_model` in `crates/engine/src/redact.rs`, `crates/engine/src/model_doc.rs`, `crates/ui/src/backstage.rs` (`document`).
+- **Effort.** S (estimated). **Priority.** P2.
 
 ### G840. Files named on Linux and Windows that a Mac refuses or takes for one: what is left (2026-12-25)
 

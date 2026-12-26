@@ -1048,7 +1048,7 @@ impl<'s> DataModelEditor<'s> {
 }
 
 /// The stored backup `abf` with `edits`.
-fn backup(abf: &[u8], edits: Edits) -> Result<bicraft_abf::Backup, Error> {
+pub(crate) fn backup(abf: &[u8], edits: Edits) -> Result<bicraft_abf::Backup, Error> {
     let abf = bicraft_abf::Abf::parse(abf)?;
     let old = abf.metadata_sqlitedb().ok_or(Error::NoMetadata)?;
     let document = abf.database_entry().and_then(|f| Some((f, abf.data(f)?)));

@@ -899,8 +899,14 @@ fn redact_writes_a_copy_without_the_secrets() {
     let red = out.join("Red.pbip");
     let (code, v) = exit_code(&["redact", src.to_str().unwrap(), red.to_str().unwrap()]);
     assert_eq!(code, 0, "{v}");
-    assert_eq!(v["verified"]["survivors"], 0);
-    assert_eq!(v["kinds"]["server"], 1, "{v}");
+    assert_eq!(v["verified"], false, "{v}");
+    let out_of_it = v["left_out"].as_array().unwrap();
+    assert!(
+        out_of_it
+            .iter()
+            .any(|x| x["code"] == "queries" && x["count"] == 1),
+        "{v}"
+    );
     let mut stack = vec![out.clone()];
     while let Some(p) = stack.pop() {
         if p.is_dir() {
@@ -921,7 +927,7 @@ fn redact_writes_a_copy_without_the_secrets() {
     let (code, dry) = exit_code(&["redact", src.to_str().unwrap(), "--dry-run"]);
     assert_eq!(code, 0, "{dry}");
     assert_eq!(dry["placeholders"], v["placeholders"]);
-    assert!(dry["placeholders"][0]["places"][0].is_string(), "{dry}");
+    assert_eq!(dry["left_out"], v["left_out"]);
     assert_eq!(files(), before);
     assert_eq!(
         exit_code(&[
@@ -934,4 +940,23 @@ fn redact_writes_a_copy_without_the_secrets() {
         2
     );
     assert_eq!(exit_code(&["redact", "a", "b", "--bogus"]).0, 2);
+    // stderr says to read what nobody checked, whatever the copy
+    let odd = dir.join("odd.bim");
+    let text = std::fs::read_to_string(&bim).unwrap();
+    std::fs::write(&odd, text.replace("in Source\"", "in [Password = Elsewhere]\"")).unwrap();
+    let out = bicraft()
+        .args([
+            "redact",
+            odd.to_str().unwrap(),
+            dir.join("odd-red.bim").to_str().unwrap(),
+        ])
+        .output()
+        .unwrap();
+    let v: Value = serde_json::from_slice(&out.stdout).unwrap();
+    assert!(out.status.success() && v["verified"] == false, "{v}");
+    let said = String::from_utf8_lossy(&out.stderr).into_owned();
+    assert!(
+        said.contains("nothing proves") && said.contains("check.unchecked"),
+        "{said}"
+    );
 }

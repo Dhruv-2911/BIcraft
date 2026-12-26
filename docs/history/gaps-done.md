@@ -4646,3 +4646,14 @@ Found while making `file.open` keep the data compressed ([storage-engine.md](../
 - **Closed in 0.15.1 (branch `claude/fix-0-15-1`), as on `claude/periods-wrong-cell`.** With a date on two rows, and a column of the calendar beside the day in the grouping, each cell is worked out alone
   (`Engine::days_tell_rows`, `preview_eval_periods.rs`).
 - Test: `periods_over_dates_on_two_rows_answer_as_the_general_evaluator`, seen failing on 0.15.0's code.
+
+### G877. A redacted project has the rows of an older refresh (2026-12-26, closed 2026-12-26)
+
+- **What.** The redacted copy of a project was made from the rows of `.pbi/cache.abf`, also when a later refresh by BIcraft had kept newer
+  ones in `.pbi/bicraft-data.bin`: rows deleted since were in the copy; with `data` their texts were replaced, their numbers and dates not.
+  Seen from 0.6.0 to 0.15.1 with made-up data (named in [G706](../gaps-open.md#g706-the-rows-a-project-keeps-outside-a-save-as-pbix-2026-12-24)).
+- **Closed in 0.15.2 (branch `claude/fix-0-15-2`).** The copy's rows are written as a PBIX saved from the project has them (`Kept`, G638), then redacted
+  (`crates/engine/src/redact_rows.rs`): the last refresh's when they are newer, the cache's for a table that refresh did not read. A table whose
+  query changed since is written without rows, and the answer names it. When a calculated table or column cannot be computed over the newest rows, or the
+  last refresh's file does not read, the copy has no data and a note says why. A project with no cache has the last refresh's rows (it had none).
+- Test: `a_row_deleted_since_the_cache_does_not_come_back`.

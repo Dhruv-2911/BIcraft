@@ -8,7 +8,7 @@ use std::collections::{BTreeMap, HashMap};
 
 use bicraft_data::Limits;
 use bicraft_data::m::scan::{Around, Placed, TextLiteral, placed, text_literals};
-use bicraft_data::m::sources::{Form, Part, source_calls};
+use bicraft_data::m::sources::{Form, Part, Role, source_calls};
 
 use crate::redact_find::{
     is_connection_string, is_credential_name, is_path, is_placeholder, is_plain_word, is_url,
@@ -100,7 +100,7 @@ pub(crate) struct Secret {
 pub(crate) type Used = HashMap<String, &'static str>;
 
 /// A function outside the standard library (a data source).
-fn is_source(call: &str) -> bool {
+pub(crate) fn is_source(call: &str) -> bool {
     match call.split_once('.') {
         Some((ns, _)) => !STD_NAMESPACES.iter().any(|s| s.eq_ignore_ascii_case(ns)),
         None => false,
@@ -223,7 +223,8 @@ pub(crate) fn used_names(src: &str, own: Option<&str>, used: &mut Used) -> bool 
         }
     }
     for c in source_calls(src).unwrap_or_default() {
-        for a in &c.args {
+        // (what a format function reads is no address: `Excel.Workbook(File)`)
+        for a in c.args.iter().filter(|a| a.role != Role::Content) {
             let kind = role_kind(a.role.name());
             match &a.form {
                 Form::Name { name, .. } => add(used, name, kind),
@@ -340,7 +341,13 @@ pub(crate) fn secrets(src: &str, own: Option<&str>, used: &Used) -> Option<Vec<S
 /// The literals of `src` that hold native SQL, by their spans, with the names each reads from
 /// (their ranges in the literal's value): the text of `Value.NativeQuery`
 /// and of a source's `Query` option, whole, in pieces joined with `&`, or through a step.
-pub(crate) fn sql_literals(src: &str) -> BTreeMap<(usize, usize), Vec<SqlName>> {
+/// `own` is the shared expression `src` is, `named` the names (lower case) that hold such a text in
+/// any query.
+pub(crate) fn sql_literals(
+    src: &str,
+    own: Option<&str>,
+    named: &[&str],
+) -> BTreeMap<(usize, usize), Vec<SqlName>> {
     let limits = Limits::default();
     let native = |c: &str| c.eq_ignore_ascii_case("Value.NativeQuery");
     let Ok((_, idents)) = text_literals(src, &limits) else {
@@ -351,11 +358,14 @@ pub(crate) fn sql_literals(src: &str) -> BTreeMap<(usize, usize), Vec<SqlName>> 
         .filter(|i| i.position == 1 && native(&i.call))
         .map(|i| i.name.as_str())
         .collect();
+    let is_step = |b: &str| {
+        steps.iter().any(|s| s.eq_ignore_ascii_case(b)) || named.contains(&b.to_lowercase().as_str())
+    };
     let holds = |p: &Placed| match p.around.last() {
         Some(Around::Call(c)) => native(c),
         Some(Around::Field(f)) => f.eq_ignore_ascii_case("Query"),
-        Some(Around::Binding(b)) => steps.iter().any(|s| s.eq_ignore_ascii_case(b)),
-        None => false,
+        Some(Around::Binding(b)) => is_step(b),
+        None => own.is_some_and(is_step),
     };
     let sql: Vec<Placed> = placed(src, &limits)
         .unwrap_or_default()
@@ -379,6 +389,23 @@ mod tests {
             .into_iter()
             .map(|s| (s.value, s.kind, s.local))
             .collect()
+    }
+
+    /// A step that a format function reads, called as a step of another query, makes no address of that one's
+    /// texts.
+    #[test]
+    fn what_a_format_reads_is_no_address() {
+        let mut used = Used::new();
+        used_names("let F = Source{0}[Content] in Excel.Workbook(F)", None, &mut used);
+        used_names(
+            "let Source = Sql.Database(Host, \"d\") in Source",
+            None,
+            &mut used,
+        );
+        assert!(
+            used.contains_key("host") && !used.contains_key("source"),
+            "{used:?}"
+        );
     }
 
     #[test]

@@ -96,6 +96,18 @@ mod readers {
 #[path = "."]
 mod redact {
     #[path = "redact_tests.rs"]
+    pub(crate) mod tests;
+}
+#[path = "."]
+mod redact_known {
+    #[path = "redact_cases.rs"]
+    pub(crate) mod cases;
+    #[path = "redact_known_tests.rs"]
+    mod tests;
+}
+#[path = "."]
+mod redact_leaks {
+    #[path = "redact_leaks_tests.rs"]
     mod tests;
 }
 #[path = "."]
