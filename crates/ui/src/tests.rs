@@ -1018,6 +1018,7 @@ mod pq_columns_ui_tests;
 mod pq_editor_ui_tests;
 mod pq_folding_ui_tests;
 mod pq_header_menu_ui_tests;
+mod pq_live_ui_tests;
 mod pq_speed_tests;
 mod pq_tabs_ui_tests;
 mod privacy_options_ui_tests;

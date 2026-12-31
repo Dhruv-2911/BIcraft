@@ -131,6 +131,7 @@ pub mod pq_combine;
 pub mod pq_deps;
 pub mod pq_editor;
 pub mod pq_forms;
+pub mod pq_live;
 pub mod pq_tabs;
 pub mod prefs;
 mod press;

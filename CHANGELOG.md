@@ -10,6 +10,12 @@ files.
 
 ## [Unreleased]
 
+### Added
+
+- **Power Query editor: the preview follows the formula as it is typed**, before Apply formula. A formula that does not
+  parse or fails says why under the formula bar, and the last rows stay. A query that reads a connector waits for
+  Apply formula, so that typing asks no database or service (G120).
+
 ## [0.16.1] - 2026-12-31
 
 ### Fixed: figures that were wrong, or shown without a warning

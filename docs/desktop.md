@@ -1419,6 +1419,11 @@ design, as is the drag and drop below).
   lines, six once its chevron expands it, then scrolls. The forms, questions and messages under it
   scroll too, so a text of any length leaves the panes in the window. The preview follows the
   Data view's grid: lines between cells, numbers on the right.
+- **Live preview** (G120, BIcraft's own; `crates/ui/src/pq_live.rs`): 400 ms after the formula of the step was
+  last changed, the preview shows its first rows, before Apply formula, and a line under the bar says that they
+  are not applied yet. The query itself does not change; the commands on the columns wait until the formula is applied.
+  A formula that does not parse, or fails, says why under the bar and leaves the last rows in place. A query that reads
+  a connector is not run as it is typed (each pause would ask the database or the service): the line says to apply it.
 - **Expand column** reads the column's nested columns from the data (`query.expand_columns`)
   and lists them with check boxes, all ticked, "(Select all columns)" first and "Use original
   column name as prefix"; when the column has more values than were read, "The list may be

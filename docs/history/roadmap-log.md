@@ -2,6 +2,8 @@
 
 Moved from `ROADMAP.md` on 2026-11-25 (relative links adjusted to this folder). New entries go at the top, newest first. The live
 roadmap is [ROADMAP.md](../../ROADMAP.md).
+- 2026-12-31: **the Power Query preview follows the formula as it is typed** (G120 done, in [own-ideas.md](../own-ideas.md)). 400 ms after the last change the preview shows the first rows of the typed formula, before Apply formula; the query itself does not change.
+  A formula that does not parse or fails says why under the bar, and the last rows stay. A query that reads a connector is not run as it is typed. Code: `crates/ui/src/pq_live.rs`; tests: `pq_live_ui_tests.rs`.
 - 2026-12-31: **0.16.1 is published from this tree** (its tag `v0.16.1`). The window's speed beside 0.16.0, five runs of each in turn on one GitHub machine over a report of 100,000 rows: a wheel turn, a drag of the thumb and the End key are drawn in a half to a fifth of the time; no measure that a person would notice is slower.
 - 2026-12-30: **the comparison with DuckDB, Polars and DataFusion is published with 0.16.1**, in [docs/comparison](../comparison/README.md), the owner's yes of that evening. It was measured by the lot `public-bench-0161`; `xtask/src/open_bench/whole.rs` comes with it (the memory a container allows).
   No code of the product changed.
