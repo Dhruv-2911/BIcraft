@@ -1,0 +1,251 @@
+# Flights from New York in 2013, a star of six tables: 30 questions. The groupings also have a text that groups before it joins.
+# A cancelled flight has no departure. Four airports and many planes of the flights are in no table (orphans).
+
+## 01 | page | Cards: flights, cancelled, average delay
+-- dax
+EVALUATE ROW("flights", COUNTROWS(Flights), "cancelled", COUNTBLANK(Flights[fl_dep_time]), "delay", AVERAGE(Flights[fl_dep_delay]))
+-- sql
+SELECT COUNT(*) AS a0, COUNT(*) - COUNT(fl_dep_time) AS a1, AVG(fl_dep_delay) AS a2 FROM flights
+
+## 02 | page | Bar: flights by airline
+-- dax
+EVALUATE SUMMARIZECOLUMNS(Airlines[al_name], "n", COUNTROWS(Flights)) ORDER BY [n] DESC
+-- sql
+SELECT al_name AS g0, COUNT(*) AS a0 FROM flights LEFT JOIN airlines ON fl_carrier = al_carrier GROUP BY al_name ORDER BY a0 DESC
+-- sql
+WITH g AS (SELECT fl_carrier AS k, COUNT(*) AS n FROM flights GROUP BY fl_carrier) SELECT al_name AS g0, SUM(n) AS a0 FROM g LEFT JOIN airlines ON k = al_carrier GROUP BY al_name ORDER BY a0 DESC
+
+## 03 | page | Line: average delay on arrival by month
+-- dax
+EVALUATE SUMMARIZECOLUMNS(Calendar[ca_mon], "delay", AVERAGE(Flights[fl_arr_delay])) ORDER BY Calendar[ca_mon]
+-- sql
+SELECT ca_mon AS g0, AVG(fl_arr_delay) AS a0 FROM flights JOIN calendar ON fl_dt = ca_dt GROUP BY ca_mon ORDER BY g0
+-- sql
+WITH g AS (SELECT fl_dt AS d, SUM(fl_arr_delay) AS v, COUNT(fl_arr_delay) AS n FROM flights GROUP BY fl_dt) SELECT ca_mon AS g0, CAST(SUM(v) AS DOUBLE) / SUM(n) AS a0 FROM g JOIN calendar ON d = ca_dt GROUP BY ca_mon ORDER BY g0
+
+## 04 | page | Matrix with totals: flights by airline and airport of departure
+-- dax
+EVALUATE SUMMARIZECOLUMNS(ROLLUPADDISSUBTOTAL(Airlines[al_name], "s0"), ROLLUPADDISSUBTOTAL(Flights[fl_origin], "s1"), "n", COUNTROWS(Flights))
+-- sql
+SELECT al_name AS g0, fl_origin AS g1, GROUPING(al_name) AS s0, GROUPING(fl_origin) AS s1, COUNT(*) AS a0 FROM flights JOIN airlines ON fl_carrier = al_carrier GROUP BY CUBE (al_name, fl_origin)
+-- polars
+WITH g AS (SELECT al_name, fl_origin, COUNT(*) AS n FROM flights JOIN airlines ON fl_carrier = al_carrier GROUP BY al_name, fl_origin) SELECT CAST(al_name AS VARCHAR) AS g0, CAST(fl_origin AS VARCHAR) AS g1, 0 AS s0, 0 AS s1, n AS a0 FROM g UNION ALL SELECT CAST(al_name AS VARCHAR) AS g0, CAST(NULL AS VARCHAR) AS g1, 0 AS s0, 1 AS s1, SUM(n) AS a0 FROM g GROUP BY al_name UNION ALL SELECT CAST(NULL AS VARCHAR) AS g0, CAST(fl_origin AS VARCHAR) AS g1, 1 AS s0, 0 AS s1, SUM(n) AS a0 FROM g GROUP BY fl_origin UNION ALL SELECT CAST(NULL AS VARCHAR) AS g0, CAST(NULL AS VARCHAR) AS g1, 1 AS s0, 1 AS s1, SUM(n) AS a0 FROM g
+
+## 05 | page | Slicers on three tables: summer flights of large planes to the west, by airline
+-- dax
+EVALUATE SUMMARIZECOLUMNS(Airlines[al_name], TREATAS({3}, Calendar[ca_qtr]), TREATAS({"America/Los_Angeles"}, Airports[ap_tzone]), FILTER(ALL(Planes[pl_seats]), Planes[pl_seats] >= 200), "n", COUNTROWS(Flights), "delay", AVERAGE(Flights[fl_arr_delay])) ORDER BY [n] DESC
+-- sql
+SELECT al_name AS g0, COUNT(*) AS a0, AVG(fl_arr_delay) AS a1 FROM flights JOIN airlines ON fl_carrier = al_carrier JOIN airports ON fl_dest = ap_faa JOIN planes ON fl_tailnum = pl_tailnum JOIN calendar ON fl_dt = ca_dt WHERE ca_qtr = 3 AND ap_tzone = 'America/Los_Angeles' AND pl_seats >= 200 GROUP BY al_name ORDER BY a0 DESC
+
+## 06 | page | Top 10 destinations, with the airports nobody described
+-- dax
+EVALUATE TOPN(10, SUMMARIZECOLUMNS(Airports[ap_name], "n", COUNTROWS(Flights)), [n], DESC, Airports[ap_name], ASC) ORDER BY [n] DESC
+-- sql
+SELECT ap_name AS g0, COUNT(*) AS a0 FROM flights LEFT JOIN airports ON fl_dest = ap_faa GROUP BY ap_name ORDER BY a0 DESC, g0 LIMIT 10
+-- sql
+WITH g AS (SELECT fl_dest AS k, COUNT(*) AS n FROM flights GROUP BY fl_dest) SELECT ap_name AS g0, SUM(n) AS a0 FROM g LEFT JOIN airports ON k = ap_faa GROUP BY ap_name ORDER BY a0 DESC, g0 LIMIT 10
+
+## 07 | page | Table: planes, distinct, and flights by maker
+-- dax
+EVALUATE SUMMARIZECOLUMNS(Planes[pl_maker], "planes", DISTINCTCOUNTNOBLANK(Flights[fl_tailnum]), "n", COUNTROWS(Flights)) ORDER BY [n] DESC
+-- sql
+SELECT pl_maker AS g0, NULLIF(COUNT(DISTINCT fl_tailnum), 0) AS a0, COUNT(*) AS a1 FROM flights LEFT JOIN planes ON fl_tailnum = pl_tailnum GROUP BY pl_maker ORDER BY a1 DESC
+-- sql
+WITH g AS (SELECT fl_tailnum AS k, COUNT(*) AS n FROM flights GROUP BY fl_tailnum) SELECT pl_maker AS g0, NULLIF(COUNT(k), 0) AS a0, SUM(n) AS a1 FROM g LEFT JOIN planes ON k = pl_tailnum GROUP BY pl_maker ORDER BY a1 DESC
+
+## 08 | page | Table by plane: flights, miles, average delay
+-- dax
+EVALUATE SUMMARIZECOLUMNS(Flights[fl_tailnum], "n", COUNTROWS(Flights), "miles", SUM(Flights[fl_distance]), "delay", AVERAGE(Flights[fl_dep_delay]))
+-- sql
+SELECT fl_tailnum AS g0, COUNT(*) AS a0, SUM(fl_distance) AS a1, AVG(fl_dep_delay) AS a2 FROM flights GROUP BY fl_tailnum
+
+## 09 | page | Detail rows: delays of more than ten hours
+-- dax
+EVALUATE SELECTCOLUMNS(FILTER(Flights, Flights[fl_dep_delay] > 600), "day", Flights[fl_dt], "carrier", Flights[fl_carrier], "flight", Flights[fl_flight], "plane", Flights[fl_tailnum], "delay", Flights[fl_dep_delay])
+-- sql
+SELECT fl_dt AS g0, fl_carrier AS g1, fl_flight AS g2, fl_tailnum AS g3, fl_dep_delay AS a0 FROM flights WHERE fl_dep_delay > 600
+
+## 10 | page | Columns: flights and cancelled by hour of the timetable
+-- dax
+EVALUATE SUMMARIZECOLUMNS(Flights[fl_hour], "n", COUNTROWS(Flights), "cancelled", CALCULATE(COUNTROWS(Flights), ISBLANK(Flights[fl_dep_time]))) ORDER BY Flights[fl_hour]
+-- sql
+SELECT fl_hour AS g0, COUNT(*) AS a0, NULLIF(COUNT(*) - COUNT(fl_dep_time), 0) AS a1 FROM flights GROUP BY fl_hour ORDER BY g0
+
+## 11 | page | Delay by visibility at departure
+-- dax
+EVALUATE SUMMARIZECOLUMNS(Weather[we_visib], "n", COUNTROWS(Flights), "delay", AVERAGE(Flights[fl_dep_delay])) ORDER BY Weather[we_visib]
+-- sql
+SELECT we_visib AS g0, COUNT(*) AS a0, AVG(fl_dep_delay) AS a1 FROM flights LEFT JOIN weather ON fl_hourkey = we_hourkey GROUP BY we_visib ORDER BY g0
+-- sql
+WITH g AS (SELECT fl_hourkey AS k, COUNT(*) AS n, SUM(fl_dep_delay) AS v, COUNT(fl_dep_delay) AS m FROM flights GROUP BY fl_hourkey) SELECT we_visib AS g0, SUM(n) AS a0, CAST(SUM(v) AS DOUBLE) / SUM(m) AS a1 FROM g LEFT JOIN weather ON k = we_hourkey GROUP BY we_visib ORDER BY g0
+
+## 12 | page | Matrix: average delay by destination and month
+-- dax
+EVALUATE SUMMARIZECOLUMNS(Flights[fl_dest], Calendar[ca_mon], "delay", AVERAGE(Flights[fl_arr_delay]))
+-- sql
+SELECT fl_dest AS g0, ca_mon AS g1, AVG(fl_arr_delay) AS a0 FROM flights JOIN calendar ON fl_dt = ca_dt GROUP BY fl_dest, ca_mon HAVING COUNT(fl_arr_delay) > 0
+
+## 13 | page | Line: flights, cancelled, average delay by day
+-- dax
+EVALUATE SUMMARIZECOLUMNS(Calendar[ca_dt], "n", COUNTROWS(Flights), "none", COUNTBLANK(Flights[fl_dep_time]), "delay", AVERAGE(Flights[fl_dep_delay])) ORDER BY Calendar[ca_dt]
+-- sql
+SELECT fl_dt AS g0, COUNT(*) AS a0, NULLIF(COUNT(*) - COUNT(fl_dep_time), 0) AS a1, AVG(fl_dep_delay) AS a2 FROM flights GROUP BY fl_dt ORDER BY g0
+
+## 14 | page | Distinct destinations by airline
+-- dax
+EVALUATE SUMMARIZECOLUMNS(Airlines[al_name], "places", DISTINCTCOUNT(Flights[fl_dest])) ORDER BY [places] DESC
+-- sql
+SELECT al_name AS g0, COUNT(DISTINCT fl_dest) AS a0 FROM flights JOIN airlines ON fl_carrier = al_carrier GROUP BY al_name ORDER BY a0 DESC
+-- sql
+WITH g AS (SELECT DISTINCT fl_carrier AS k, fl_dest FROM flights) SELECT al_name AS g0, COUNT(*) AS a0 FROM g JOIN airlines ON k = al_carrier GROUP BY al_name ORDER BY a0 DESC
+
+## 15 | page | Share of flights late by more than 15 minutes, by airport and month
+-- dax
+EVALUATE SUMMARIZECOLUMNS(Flights[fl_origin], Calendar[ca_mon], "late", DIVIDE(CALCULATE(COUNTROWS(Flights), Flights[fl_dep_delay] > 15), COUNTROWS(Flights)))
+-- sql
+SELECT fl_origin AS g0, ca_mon AS g1, CAST(SUM(CASE WHEN fl_dep_delay > 15 THEN 1 ELSE 0 END) AS DOUBLE) / COUNT(*) AS a0 FROM flights JOIN calendar ON fl_dt = ca_dt GROUP BY fl_origin, ca_mon
+
+## 16 | page | Flights by the name of the airport of departure, through the relationship that is off
+-- dax
+EVALUATE SUMMARIZECOLUMNS(Airports[ap_name], "n", CALCULATE(COUNTROWS(Flights), USERELATIONSHIP(Flights[fl_origin], Airports[ap_faa])))
+-- sql
+SELECT ap_name AS g0, COUNT(*) AS a0 FROM flights JOIN airports ON fl_origin = ap_faa GROUP BY ap_name
+-- sql
+WITH g AS (SELECT fl_origin AS k, COUNT(*) AS n FROM flights GROUP BY fl_origin) SELECT ap_name AS g0, SUM(n) AS a0 FROM g JOIN airports ON k = ap_faa GROUP BY ap_name
+
+## 17 | page | Seats offered by month: planes nobody described count for nothing
+-- dax
+EVALUATE SUMMARIZECOLUMNS(Calendar[ca_mon], "seats", SUMX(Flights, RELATED(Planes[pl_seats]))) ORDER BY Calendar[ca_mon]
+-- sql
+SELECT ca_mon AS g0, SUM(pl_seats) AS a0 FROM flights JOIN calendar ON fl_dt = ca_dt JOIN planes ON fl_tailnum = pl_tailnum GROUP BY ca_mon ORDER BY g0
+-- sql
+WITH g AS (SELECT fl_dt AS d, fl_tailnum AS k, COUNT(*) AS n FROM flights GROUP BY fl_dt, fl_tailnum) SELECT ca_mon AS g0, SUM(n * pl_seats) AS a0 FROM g JOIN calendar ON d = ca_dt JOIN planes ON k = pl_tailnum GROUP BY ca_mon ORDER BY g0
+
+## 18 | page | Search box: the makers with BOEING in their name, by model, first 50
+-- dax
+EVALUATE TOPN(50, SUMMARIZECOLUMNS(Planes[pl_model], FILTER(ALL(Planes[pl_maker]), CONTAINSSTRING(Planes[pl_maker], "BOEING")), "miles", SUM(Flights[fl_distance])), [miles], DESC, Planes[pl_model], ASC) ORDER BY [miles] DESC, Planes[pl_model]
+-- sql
+SELECT pl_model AS g0, SUM(fl_distance) AS a0 FROM flights JOIN planes ON fl_tailnum = pl_tailnum WHERE pl_maker LIKE '%BOEING%' GROUP BY pl_model ORDER BY a0 DESC, g0 LIMIT 50
+-- polars
+SELECT pl_model AS g0, SUM(fl_distance) AS a0 FROM flights JOIN planes ON fl_tailnum = pl_tailnum WHERE CAST(pl_maker AS VARCHAR) LIKE '%BOEING%' GROUP BY pl_model ORDER BY a0 DESC, g0 LIMIT 50
+
+## 19 | page | Speed in the air by distance and airline: a ratio of two sums
+-- dax
+EVALUATE SUMMARIZECOLUMNS(Airlines[al_name], "mph", DIVIDE(SUMX(FILTER(Flights, NOT ISBLANK(Flights[fl_air_time])), Flights[fl_distance]), SUM(Flights[fl_air_time])) * 60) ORDER BY [mph] DESC
+-- sql
+SELECT al_name AS g0, CAST(SUM(CASE WHEN fl_air_time IS NOT NULL THEN fl_distance END) AS DOUBLE) / SUM(fl_air_time) * 60 AS a0 FROM flights JOIN airlines ON fl_carrier = al_carrier GROUP BY al_name ORDER BY a0 DESC
+-- sql
+WITH g AS (SELECT fl_carrier AS k, SUM(CASE WHEN fl_air_time IS NOT NULL THEN fl_distance END) AS m, SUM(fl_air_time) AS t FROM flights GROUP BY fl_carrier) SELECT al_name AS g0, CAST(SUM(m) AS DOUBLE) / SUM(t) * 60 AS a0 FROM g JOIN airlines ON k = al_carrier GROUP BY al_name ORDER BY a0 DESC
+
+## 20 | page | Table by route: flights, best and worst delay, the first 200
+-- dax
+EVALUATE TOPN(200, SUMMARIZECOLUMNS(Flights[fl_origin], Flights[fl_dest], "n", COUNTROWS(Flights), "best", MIN(Flights[fl_arr_delay]), "worst", MAX(Flights[fl_arr_delay])), [n], DESC, Flights[fl_origin], ASC, Flights[fl_dest], ASC) ORDER BY [n] DESC, Flights[fl_origin], Flights[fl_dest]
+-- sql
+SELECT fl_origin AS g0, fl_dest AS g1, COUNT(*) AS a0, MIN(fl_arr_delay) AS a1, MAX(fl_arr_delay) AS a2 FROM flights GROUP BY fl_origin, fl_dest ORDER BY a0 DESC, g0, g1 LIMIT 200
+
+## 21 | long | Punctuality of the airlines beside the whole: measures four deep
+-- dax
+DEFINE
+MEASURE Flights[N] = COUNTROWS(Flights)
+MEASURE Flights[Flown] = CALCULATE([N], KEEPFILTERS(NOT ISBLANK(Flights[fl_arr_delay])))
+MEASURE Flights[On time] = CALCULATE([Flown], Flights[fl_arr_delay] <= 15)
+MEASURE Flights[Punctuality] = DIVIDE([On time], [Flown])
+MEASURE Flights[Beside] = VAR whole = CALCULATE([Punctuality], ALL(Airlines)) RETURN [Punctuality] - whole
+EVALUATE SUMMARIZECOLUMNS(Airlines[al_name], "punctuality", [Punctuality], "beside", [Beside]) ORDER BY [punctuality] DESC
+-- sql
+WITH g AS (SELECT al_name, SUM(CASE WHEN fl_arr_delay <= 15 THEN 1 ELSE 0 END) AS o, COUNT(fl_arr_delay) AS f FROM flights JOIN airlines ON fl_carrier = al_carrier GROUP BY al_name), w AS (SELECT CAST(SUM(o) AS DOUBLE) / SUM(f) AS x FROM g) SELECT al_name AS g0, CAST(o AS DOUBLE) / f AS a0, CAST(o AS DOUBLE) / f - x AS a1 FROM g CROSS JOIN w ORDER BY a0 DESC
+-- sql
+WITH k AS (SELECT fl_carrier AS k, SUM(CASE WHEN fl_arr_delay <= 15 THEN 1 ELSE 0 END) AS o, COUNT(fl_arr_delay) AS f FROM flights GROUP BY fl_carrier), g AS (SELECT al_name, SUM(o) AS o, SUM(f) AS f FROM k JOIN airlines ON k = al_carrier GROUP BY al_name), w AS (SELECT CAST(SUM(o) AS DOUBLE) / SUM(f) AS x FROM g) SELECT al_name AS g0, CAST(o AS DOUBLE) / f AS a0, CAST(o AS DOUBLE) / f - x AS a1 FROM g CROSS JOIN w ORDER BY a0 DESC
+
+## 22 | long | Miles since January and share of the year, by month and airline
+-- dax
+DEFINE
+MEASURE Flights[Miles] = SUM(Flights[fl_distance])
+MEASURE Flights[To date] = CALCULATE([Miles], DATESYTD(Calendar[ca_dt]))
+MEASURE Flights[Of year] = DIVIDE([To date], CALCULATE([Miles], ALL(Calendar)))
+EVALUATE SUMMARIZECOLUMNS(Airlines[al_name], Calendar[ca_mon], "miles", [Miles], "to date", [To date], "of year", [Of year])
+-- sql
+WITH g AS (SELECT al_name, ca_mon, SUM(fl_distance) AS m FROM flights JOIN airlines ON fl_carrier = al_carrier JOIN calendar ON fl_dt = ca_dt GROUP BY al_name, ca_mon), c AS (SELECT n, a, ca_mon AS o, m FROM (SELECT DISTINCT al_name AS n FROM g) AS x CROSS JOIN (SELECT DISTINCT ca_mon AS a FROM calendar) AS y LEFT JOIN g ON n = al_name AND a = ca_mon), t AS (SELECT n, a, m, SUM(m) OVER (PARTITION BY n ORDER BY a ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) AS s, SUM(m) OVER (PARTITION BY n) AS w FROM c) SELECT n AS g0, a AS g1, m AS a0, s AS a1, CAST(s AS DOUBLE) / w AS a2 FROM t WHERE s IS NOT NULL
+-- sql
+WITH d AS (SELECT fl_carrier AS k, fl_dt AS d, SUM(fl_distance) AS v FROM flights GROUP BY fl_carrier, fl_dt), g AS (SELECT al_name, ca_mon, SUM(v) AS m FROM d JOIN airlines ON k = al_carrier JOIN calendar ON d = ca_dt GROUP BY al_name, ca_mon), c AS (SELECT n, a, m FROM (SELECT DISTINCT al_name AS n FROM g) AS x CROSS JOIN (SELECT DISTINCT ca_mon AS a FROM calendar) AS y LEFT JOIN g ON n = al_name AND a = ca_mon), t AS (SELECT n, a, m, SUM(m) OVER (PARTITION BY n ORDER BY a ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) AS s, SUM(m) OVER (PARTITION BY n) AS w FROM c) SELECT n AS g0, a AS g1, m AS a0, s AS a1, CAST(s AS DOUBLE) / w AS a2 FROM t WHERE s IS NOT NULL
+
+## 23 | long | Flights of the month before and the change, by month
+-- dax
+DEFINE
+MEASURE Flights[N] = COUNTROWS(Flights)
+MEASURE Flights[Before] = CALCULATE([N], PREVIOUSMONTH(Calendar[ca_dt]))
+MEASURE Flights[Change] = VAR b = [Before] RETURN IF(NOT ISBLANK(b), DIVIDE([N] - b, b))
+EVALUATE SUMMARIZECOLUMNS(Calendar[ca_ym], "n", [N], "before", [Before], "change", [Change]) ORDER BY Calendar[ca_ym]
+-- sql
+WITH g AS (SELECT ca_ym, COUNT(*) AS n FROM flights JOIN calendar ON fl_dt = ca_dt GROUP BY ca_ym), b AS (SELECT ca_ym, n, LAG(n) OVER (ORDER BY ca_ym) AS b FROM g) SELECT ca_ym AS g0, n AS a0, b AS a1, CAST(n - b AS DOUBLE) / b AS a2 FROM b ORDER BY g0
+
+## 24 | long | Rank of the destinations by average delay, among those with 1,000 flights
+-- dax
+DEFINE
+MEASURE Flights[N] = COUNTROWS(Flights)
+MEASURE Flights[Delay] = AVERAGE(Flights[fl_arr_delay])
+MEASURE Flights[Rank] = IF([N] >= 1000, RANKX(FILTER(ALL(Flights[fl_dest]), [N] >= 1000), [Delay], , DESC, SKIP))
+EVALUATE FILTER(SUMMARIZECOLUMNS(Flights[fl_dest], "delay", [Delay], "rank", [Rank]), NOT ISBLANK([rank])) ORDER BY [rank]
+-- sql
+SELECT fl_dest AS g0, AVG(fl_arr_delay) AS a0, RANK() OVER (ORDER BY AVG(fl_arr_delay) DESC) AS a1 FROM flights GROUP BY fl_dest HAVING COUNT(*) >= 1000 ORDER BY a1
+-- polars
+WITH g AS (SELECT fl_dest, AVG(fl_arr_delay) AS d FROM flights GROUP BY fl_dest HAVING COUNT(*) >= 1000) SELECT fl_dest AS g0, d AS a0, RANK() OVER (ORDER BY d DESC) AS a1 FROM g ORDER BY a1
+
+## 25 | long | Planes that flew more than 30 times in the month, by airline and month
+-- dax
+DEFINE
+MEASURE Flights[N] = COUNTROWS(Flights)
+MEASURE Flights[Busy planes] = COUNTROWS(FILTER(VALUES(Flights[fl_tailnum]), NOT ISBLANK(Flights[fl_tailnum]) && [N] > 30))
+EVALUATE SUMMARIZECOLUMNS(Airlines[al_name], Calendar[ca_mon], "busy", [Busy planes])
+-- sql
+WITH g AS (SELECT al_name, ca_mon, fl_tailnum FROM flights JOIN airlines ON fl_carrier = al_carrier JOIN calendar ON fl_dt = ca_dt WHERE fl_tailnum IS NOT NULL GROUP BY al_name, ca_mon, fl_tailnum HAVING COUNT(*) > 30) SELECT al_name AS g0, ca_mon AS g1, COUNT(*) AS a0 FROM g GROUP BY al_name, ca_mon
+
+## 26 | long | A chosen measure: flights, miles or delay, by hour
+-- dax
+DEFINE
+MEASURE Flights[N] = COUNTROWS(Flights)
+MEASURE Flights[Miles] = SUM(Flights[fl_distance])
+MEASURE Flights[Delay] = AVERAGE(Flights[fl_dep_delay])
+MEASURE Flights[Chosen] = SWITCH(SELECTEDVALUE(Choice[ch_name]), "Flights", [N], "Miles", [Miles], "Delay", [Delay])
+EVALUATE SUMMARIZECOLUMNS(Flights[fl_hour], TREATAS({"Delay"}, Choice[ch_name]), "chosen", [Chosen]) ORDER BY Flights[fl_hour]
+-- sql
+SELECT fl_hour AS g0, AVG(fl_dep_delay) AS a0 FROM flights GROUP BY fl_hour HAVING COUNT(fl_dep_delay) > 0 ORDER BY g0
+
+## 27 | long | Average miles of a plane, by airline: planes known and unknown
+-- dax
+DEFINE
+MEASURE Flights[Miles] = SUM(Flights[fl_distance])
+MEASURE Flights[Of a plane] = AVERAGEX(VALUES(Flights[fl_tailnum]), [Miles])
+EVALUATE SUMMARIZECOLUMNS(Airlines[al_name], "miles", [Miles], "each", [Of a plane])
+-- sql
+WITH g AS (SELECT al_name, fl_tailnum, SUM(fl_distance) AS m FROM flights JOIN airlines ON fl_carrier = al_carrier GROUP BY al_name, fl_tailnum) SELECT al_name AS g0, SUM(m) AS a0, AVG(m) AS a1 FROM g GROUP BY al_name
+-- sql
+WITH p AS (SELECT fl_carrier AS k, fl_tailnum, SUM(fl_distance) AS m FROM flights GROUP BY fl_carrier, fl_tailnum) SELECT al_name AS g0, SUM(m) AS a0, AVG(m) AS a1 FROM p JOIN airlines ON k = al_carrier GROUP BY al_name
+
+## 28 | long | Running total of cancelled flights by day
+-- dax
+DEFINE
+MEASURE Flights[Cancelled] = COUNTBLANK(Flights[fl_dep_time])
+MEASURE Flights[So far] = VAR last = MAX(Calendar[ca_dt]) RETURN CALCULATE([Cancelled], Calendar[ca_dt] <= last, ALL(Calendar))
+EVALUATE SUMMARIZECOLUMNS(Calendar[ca_dt], "cancelled", [Cancelled], "so far", [So far]) ORDER BY Calendar[ca_dt]
+-- sql
+WITH d AS (SELECT fl_dt, COUNT(*) - COUNT(fl_dep_time) AS c FROM flights GROUP BY fl_dt), t AS (SELECT fl_dt, c, SUM(c) OVER (ORDER BY fl_dt ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) AS s FROM d) SELECT fl_dt AS g0, NULLIF(c, 0) AS a0, s AS a1 FROM t WHERE s > 0 ORDER BY g0
+
+## 29 | long | Delay in the wind: gusts above 30 mph beside calm hours, by airport
+-- dax
+DEFINE
+MEASURE Flights[Delay] = AVERAGE(Flights[fl_dep_delay])
+MEASURE Flights[In the wind] = CALCULATE([Delay], Weather[we_gust] > 30)
+MEASURE Flights[Calm] = CALCULATE([Delay], ISBLANK(Weather[we_gust]))
+MEASURE Flights[Cost of wind] = VAR w = [In the wind] VAR c = [Calm] RETURN IF(NOT ISBLANK(w), w - c)
+EVALUATE SUMMARIZECOLUMNS(Flights[fl_origin], "wind", [In the wind], "calm", [Calm], "cost", [Cost of wind])
+-- sql
+SELECT fl_origin AS g0, AVG(CASE WHEN we_gust > 30 THEN fl_dep_delay END) AS a0, AVG(CASE WHEN we_gust IS NULL THEN fl_dep_delay END) AS a1, AVG(CASE WHEN we_gust > 30 THEN fl_dep_delay END) - AVG(CASE WHEN we_gust IS NULL THEN fl_dep_delay END) AS a2 FROM flights LEFT JOIN weather ON fl_hourkey = we_hourkey GROUP BY fl_origin
+
+## 30 | long | Average delay of seven days, for each day and airport
+-- dax
+DEFINE
+MEASURE Flights[Seven days] = CALCULATE(AVERAGE(Flights[fl_dep_delay]), DATESINPERIOD(Calendar[ca_dt], MAX(Calendar[ca_dt]), -7, DAY))
+EVALUATE SUMMARIZECOLUMNS(Flights[fl_origin], Calendar[ca_dt], "seven", [Seven days])
+-- sql
+WITH d AS (SELECT fl_origin, fl_dt, SUM(fl_dep_delay) AS s, COUNT(fl_dep_delay) AS n FROM flights GROUP BY fl_origin, fl_dt) SELECT fl_origin AS g0, fl_dt AS g1, CAST(SUM(s) OVER (PARTITION BY fl_origin ORDER BY fl_dt ROWS BETWEEN 6 PRECEDING AND CURRENT ROW) AS DOUBLE) / SUM(n) OVER (PARTITION BY fl_origin ORDER BY fl_dt ROWS BETWEEN 6 PRECEDING AND CURRENT ROW) AS a0 FROM d

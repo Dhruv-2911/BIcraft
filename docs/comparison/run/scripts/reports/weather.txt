@@ -1,0 +1,67 @@
+# A report of one page: what the weather stations of the world wrote down in 1948 and 1949 (45 million readings). Eight visuals, one slicer: the country.
+# Temperatures and rain are in tenths. The country is two tables away from the readings: reading, station, country.
+fact: obs
+slicer: the country
+click: Canada | TREATAS({"Canada"}, Country[co_name]) | ob_station IN (SELECT st_station FROM station JOIN country ON st_country = co_country WHERE co_name = 'Canada')
+click: Australia | TREATAS({"Australia"}, Country[co_name]) | ob_station IN (SELECT st_station FROM station JOIN country ON st_country = co_country WHERE co_name = 'Australia')
+click: United States | TREATAS({"United States"}, Country[co_name]) | ob_station IN (SELECT st_station FROM station JOIN country ON st_country = co_country WHERE co_name = 'United States')
+
+## Cards: readings, stations, days
+-- dax
+EVALUATE SUMMARIZECOLUMNS({filter,}"n", COUNTROWS(Obs), "stations", DISTINCTCOUNT(Obs[ob_station]), "days", DISTINCTCOUNT(Obs[ob_dt]))
+-- sql
+SELECT COUNT(*) AS a0, COUNT(DISTINCT ob_station) AS a1, COUNT(DISTINCT ob_dt) AS a2 FROM {fact}{where}
+
+## Line: average highest temperature month by month
+-- dax
+EVALUATE SUMMARIZECOLUMNS(Calendar[ca_ym], TREATAS({"TMAX"}, Element[el_element]), {filter,}"t", AVERAGE(Obs[ob_value]) / 10) ORDER BY Calendar[ca_ym]
+-- sql
+SELECT ca_ym AS g0, AVG(ob_value) / 10 AS a0 FROM {fact} JOIN calendar ON ob_dt = ca_dt WHERE ob_element = 'TMAX'{and} GROUP BY ca_ym ORDER BY g0
+-- sql
+WITH g AS (SELECT ob_dt AS d, SUM(ob_value) AS v, COUNT(*) AS n FROM {fact} WHERE ob_element = 'TMAX'{and} GROUP BY ob_dt) SELECT ca_ym AS g0, CAST(SUM(v) AS DOUBLE) / SUM(n) / 10 AS a0 FROM g JOIN calendar ON d = ca_dt GROUP BY ca_ym ORDER BY g0
+
+## Bars: readings by what is measured
+-- dax
+EVALUATE SUMMARIZECOLUMNS(Element[el_family], {filter,}"n", COUNTROWS(Obs)) ORDER BY [n] DESC
+-- sql
+SELECT el_family AS g0, COUNT(*) AS a0 FROM {fact} JOIN element ON ob_element = el_element{where} GROUP BY el_family ORDER BY a0 DESC
+-- sql
+WITH g AS (SELECT ob_element AS e, COUNT(*) AS n FROM {fact}{where} GROUP BY ob_element) SELECT el_family AS g0, SUM(n) AS a0 FROM g JOIN element ON e = el_element GROUP BY el_family ORDER BY a0 DESC
+
+## Matrix with its totals: readings by what is measured and quarter
+-- dax
+EVALUATE SUMMARIZECOLUMNS(ROLLUPADDISSUBTOTAL(Element[el_family], "s0"), ROLLUPADDISSUBTOTAL(Calendar[ca_qtr], "s1"), {filter,}"n", COUNTROWS(Obs))
+-- sql
+SELECT el_family AS g0, ca_qtr AS g1, GROUPING(el_family) AS s0, GROUPING(ca_qtr) AS s1, COUNT(*) AS a0 FROM {fact} JOIN element ON ob_element = el_element JOIN calendar ON ob_dt = ca_dt{where} GROUP BY CUBE (el_family, ca_qtr)
+-- sql
+WITH k AS (SELECT ob_element AS e, ob_dt AS d, COUNT(*) AS n FROM {fact}{where} GROUP BY ob_element, ob_dt), g AS (SELECT CAST(el_family AS VARCHAR) AS f, ca_qtr, SUM(n) AS n FROM k JOIN element ON e = el_element JOIN calendar ON d = ca_dt GROUP BY el_family, ca_qtr) SELECT f AS g0, ca_qtr AS g1, 0 AS s0, 0 AS s1, n AS a0 FROM g UNION ALL SELECT f AS g0, CAST(NULL AS BIGINT) AS g1, 0 AS s0, 1 AS s1, SUM(n) AS a0 FROM g GROUP BY f UNION ALL SELECT CAST(NULL AS VARCHAR) AS g0, ca_qtr AS g1, 1 AS s0, 0 AS s1, SUM(n) AS a0 FROM g GROUP BY ca_qtr UNION ALL SELECT CAST(NULL AS VARCHAR) AS g0, CAST(NULL AS BIGINT) AS g1, 1 AS s0, 1 AS s1, SUM(n) AS a0 FROM g
+
+## Bars: the 20 stations with the most rain
+-- dax
+EVALUATE TOPN(20, SUMMARIZECOLUMNS(Station[st_station], Station[st_name], TREATAS({"PRCP"}, Element[el_element]), {filter,}"mm", SUM(Obs[ob_value])), [mm], DESC, Station[st_station], ASC) ORDER BY [mm] DESC, Station[st_station]
+-- sql
+SELECT st_station AS g0, st_name AS g1, SUM(ob_value) AS a0 FROM {fact} JOIN station ON ob_station = st_station WHERE ob_element = 'PRCP'{and} GROUP BY st_station, st_name ORDER BY a0 DESC, g0 LIMIT 20
+-- sql
+WITH g AS (SELECT CAST(ob_station AS VARCHAR) AS s, a FROM (SELECT ob_station, SUM(ob_value) AS a FROM {fact} WHERE ob_element = 'PRCP'{and} GROUP BY ob_station) AS t ORDER BY a DESC, s LIMIT 20) SELECT s AS g0, st_name AS g1, a AS a0 FROM g JOIN station ON s = CAST(st_station AS VARCHAR) ORDER BY a0 DESC, g0
+
+## Table: by code of measure, readings, lowest, highest, average
+-- dax
+EVALUATE SUMMARIZECOLUMNS(Element[el_element], {filter,}"n", COUNTROWS(Obs), "low", MIN(Obs[ob_value]), "high", MAX(Obs[ob_value]), "mean", AVERAGE(Obs[ob_value]))
+-- sql
+SELECT ob_element AS g0, COUNT(*) AS a0, MIN(ob_value) AS a1, MAX(ob_value) AS a2, AVG(ob_value) AS a3 FROM {fact}{where} GROUP BY ob_element
+
+## Line: stations that wrote each day
+-- dax
+EVALUATE SUMMARIZECOLUMNS(Calendar[ca_dt], {filter,}"stations", DISTINCTCOUNT(Obs[ob_station])) ORDER BY Calendar[ca_dt]
+-- sql
+SELECT ob_dt AS g0, COUNT(DISTINCT ob_station) AS a0 FROM {fact}{where} GROUP BY ob_dt ORDER BY g0
+-- sql
+WITH k AS (SELECT DISTINCT ob_dt, ob_station FROM {fact}{where}) SELECT ob_dt AS g0, COUNT(*) AS a0 FROM k GROUP BY ob_dt ORDER BY g0
+
+## List: the 100 hottest readings that passed the checks
+-- dax
+EVALUATE TOPN(100, SELECTCOLUMNS(CALCULATETABLE(Obs, Obs[ob_element] = "TMAX", ISBLANK(Obs[ob_quality]){,filter}), "station", Obs[ob_station], "day", Obs[ob_dt], "tenths", Obs[ob_value]), [tenths], DESC, [station], ASC, [day], ASC)
+-- sql
+SELECT ob_station AS g0, ob_dt AS g1, ob_value AS a0 FROM {fact} WHERE ob_element = 'TMAX' AND ob_quality IS NULL{and} ORDER BY a0 DESC, g0, g1 LIMIT 100
+-- polars
+SELECT CAST(ob_station AS VARCHAR) AS g0, ob_dt AS g1, ob_value AS a0 FROM {fact} WHERE ob_element = 'TMAX' AND ob_quality IS NULL{and} ORDER BY a0 DESC, g0, g1 LIMIT 100

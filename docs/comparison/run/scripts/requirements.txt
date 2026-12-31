@@ -1,0 +1,5 @@
+# The other engines, their newest releases on 2026-12-29.
+duckdb==2.0.1
+polars==2.2.0
+datafusion==56.0.0
+pyarrow==27.0.0

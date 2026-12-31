@@ -1,0 +1,242 @@
+# The register of the Landsat scenes, 1972 to 2021: 30 questions. The groupings also have a text that groups before it joins.
+# A cloud cover of -1 means that nobody measured it. Sizes are bytes.
+
+## 01 | page | Cards: scenes, bytes, places, days
+-- dax
+EVALUATE ROW("scenes", COUNTROWS(Scenes), "bytes", SUM(Scenes[sc_bytes]), "places", DISTINCTCOUNT(Scenes[sc_frame]), "days", DISTINCTCOUNT(Scenes[sc_dt]))
+-- sql
+SELECT COUNT(*) AS a0, SUM(sc_bytes) AS a1, COUNT(DISTINCT sc_frame) AS a2, COUNT(DISTINCT sc_dt) AS a3 FROM scenes
+
+## 02 | page | Card: distinct products (one for each row)
+-- dax
+EVALUATE ROW("products", DISTINCTCOUNT(Scenes[sc_product]))
+-- sql
+SELECT COUNT(DISTINCT sc_product) AS a0 FROM scenes
+
+## 03 | page | Columns: scenes by year and satellite
+-- dax
+EVALUATE SUMMARIZECOLUMNS(Calendar[ca_yr], Craft[cr_craft], "n", COUNTROWS(Scenes)) ORDER BY Calendar[ca_yr], Craft[cr_craft]
+-- sql
+SELECT ca_yr AS g0, sc_craft AS g1, COUNT(*) AS a0 FROM scenes JOIN calendar ON sc_dt = ca_dt GROUP BY ca_yr, sc_craft ORDER BY g0, g1
+-- sql
+WITH g AS (SELECT sc_dt AS d, sc_craft, COUNT(*) AS n FROM scenes GROUP BY sc_dt, sc_craft) SELECT ca_yr AS g0, sc_craft AS g1, SUM(n) AS a0 FROM g JOIN calendar ON d = ca_dt GROUP BY ca_yr, sc_craft ORDER BY g0, g1
+
+## 04 | page | Matrix with totals: bytes by satellite and category
+-- dax
+EVALUATE SUMMARIZECOLUMNS(ROLLUPADDISSUBTOTAL(Craft[cr_craft], "s0"), ROLLUPADDISSUBTOTAL(Scenes[sc_category], "s1"), "bytes", SUM(Scenes[sc_bytes]))
+-- sql
+SELECT sc_craft AS g0, sc_category AS g1, GROUPING(sc_craft) AS s0, GROUPING(sc_category) AS s1, SUM(sc_bytes) AS a0 FROM scenes GROUP BY CUBE (sc_craft, sc_category)
+-- polars
+WITH g AS (SELECT sc_craft, sc_category, SUM(sc_bytes) AS n FROM scenes GROUP BY sc_craft, sc_category) SELECT CAST(sc_craft AS VARCHAR) AS g0, CAST(sc_category AS VARCHAR) AS g1, 0 AS s0, 0 AS s1, n AS a0 FROM g UNION ALL SELECT CAST(sc_craft AS VARCHAR) AS g0, CAST(NULL AS VARCHAR) AS g1, 0 AS s0, 1 AS s1, SUM(n) AS a0 FROM g GROUP BY sc_craft UNION ALL SELECT CAST(NULL AS VARCHAR) AS g0, CAST(sc_category AS VARCHAR) AS g1, 1 AS s0, 0 AS s1, SUM(n) AS a0 FROM g GROUP BY sc_category UNION ALL SELECT CAST(NULL AS VARCHAR) AS g0, CAST(NULL AS VARCHAR) AS g1, 1 AS s0, 1 AS s1, SUM(n) AS a0 FROM g
+
+## 05 | page | Three slicers together: clear scenes of Landsat 8 since 2015, by month
+-- dax
+EVALUATE SUMMARIZECOLUMNS(Calendar[ca_ym], TREATAS({"LANDSAT_8"}, Craft[cr_craft]), FILTER(ALL(Calendar[ca_yr]), Calendar[ca_yr] >= 2015), FILTER(ALL(Scenes[sc_cloud]), Scenes[sc_cloud] >= 0 && Scenes[sc_cloud] < 10), "n", COUNTROWS(Scenes)) ORDER BY Calendar[ca_ym]
+-- sql
+SELECT ca_ym AS g0, COUNT(*) AS a0 FROM scenes JOIN calendar ON sc_dt = ca_dt WHERE sc_craft = 'LANDSAT_8' AND ca_yr >= 2015 AND sc_cloud >= 0 AND sc_cloud < 10 GROUP BY ca_ym ORDER BY g0
+
+## 06 | page | Top 25 places by number of scenes
+-- dax
+EVALUATE TOPN(25, SUMMARIZECOLUMNS(Frame[fr_frame], "n", COUNTROWS(Scenes)), [n], DESC, Frame[fr_frame], ASC) ORDER BY [n] DESC, Frame[fr_frame]
+-- sql
+SELECT sc_frame AS g0, COUNT(*) AS a0 FROM scenes GROUP BY sc_frame ORDER BY a0 DESC, g0 LIMIT 25
+
+## 07 | page | Table: average cloud, unmeasured left out, by sensor and category
+-- dax
+EVALUATE SUMMARIZECOLUMNS(Scenes[sc_sensor], Scenes[sc_category], "cloud", CALCULATE(AVERAGE(Scenes[sc_cloud]), Scenes[sc_cloud] >= 0), "n", COUNTROWS(Scenes))
+-- sql
+SELECT sc_sensor AS g0, sc_category AS g1, AVG(CASE WHEN sc_cloud >= 0 THEN sc_cloud END) AS a0, COUNT(*) AS a1 FROM scenes GROUP BY sc_sensor, sc_category
+
+## 08 | page | Table: every place, scenes, average cloud and last day (the first 500)
+-- dax
+EVALUATE TOPN(500, SUMMARIZECOLUMNS(Scenes[sc_frame], "n", COUNTROWS(Scenes), "cloud", AVERAGE(Scenes[sc_cloud]), "last", MAX(Scenes[sc_dt])), Scenes[sc_frame], ASC) ORDER BY Scenes[sc_frame]
+-- sql
+SELECT sc_frame AS g0, COUNT(*) AS a0, AVG(sc_cloud) AS a1, MAX(sc_dt) AS a2 FROM scenes GROUP BY sc_frame ORDER BY g0 LIMIT 500
+
+## 09 | page | Detail rows: the scenes of one place in 2020
+-- dax
+EVALUATE SELECTCOLUMNS(CALCULATETABLE(Scenes, Scenes[sc_frame] = 199026, Calendar[ca_yr] = 2020), "scene", Scenes[sc_scene], "product", Scenes[sc_product], "day", Scenes[sc_dt], "cloud", Scenes[sc_cloud], "address", Scenes[sc_url])
+-- sql
+SELECT sc_scene AS g0, sc_product AS g1, sc_dt AS g2, sc_cloud AS a0, sc_url AS a1 FROM scenes WHERE sc_frame = 199026 AND sc_dt >= DATE '2020-01-01' AND sc_dt < DATE '2021-01-01'
+
+## 10 | page | Histogram: scenes by ten percent of cloud
+-- dax
+EVALUATE GROUPBY(SELECTCOLUMNS(SUMMARIZECOLUMNS(Scenes[sc_cloud], "n", COUNTROWS(Scenes)), "band", INT(Scenes[sc_cloud] / 10), "n", [n]), [band], "scenes", SUMX(CURRENTGROUP(), [n])) ORDER BY [band]
+-- sql
+SELECT FLOOR(sc_cloud / 10) AS g0, COUNT(*) AS a0 FROM scenes GROUP BY FLOOR(sc_cloud / 10) ORDER BY g0
+
+## 11 | page | Bar: scenes whose cloud nobody measured, by year
+-- dax
+EVALUATE SUMMARIZECOLUMNS(Calendar[ca_yr], "none", CALCULATE(COUNTROWS(Scenes), Scenes[sc_cloud] = -1)) ORDER BY Calendar[ca_yr]
+-- sql
+SELECT ca_yr AS g0, COUNT(*) AS a0 FROM scenes JOIN calendar ON sc_dt = ca_dt WHERE sc_cloud = -1 GROUP BY ca_yr ORDER BY g0
+
+## 12 | page | Matrix: scenes by row of the orbit and year
+-- dax
+EVALUATE SUMMARIZECOLUMNS(Frame[fr_row], Calendar[ca_yr], "n", COUNTROWS(Scenes))
+-- sql
+SELECT fr_row AS g0, ca_yr AS g1, COUNT(*) AS a0 FROM scenes JOIN frame ON sc_frame = fr_frame JOIN calendar ON sc_dt = ca_dt GROUP BY fr_row, ca_yr
+-- sql
+WITH g AS (SELECT sc_frame % 1000 AS r, sc_dt AS d, COUNT(*) AS n FROM scenes GROUP BY sc_frame % 1000, sc_dt) SELECT r AS g0, ca_yr AS g1, SUM(n) AS a0 FROM g JOIN calendar ON d = ca_dt GROUP BY r, ca_yr
+
+## 13 | page | Line: scenes and places seen on each day of 2021
+-- dax
+EVALUATE SUMMARIZECOLUMNS(Calendar[ca_dt], TREATAS({2021}, Calendar[ca_yr]), "n", COUNTROWS(Scenes), "places", DISTINCTCOUNT(Scenes[sc_frame])) ORDER BY Calendar[ca_dt]
+-- sql
+SELECT sc_dt AS g0, COUNT(*) AS a0, COUNT(DISTINCT sc_frame) AS a1 FROM scenes WHERE sc_dt >= DATE '2021-01-01' AND sc_dt < DATE '2022-01-01' GROUP BY sc_dt ORDER BY g0
+
+## 14 | page | Table: distinct places by satellite and year
+-- dax
+EVALUATE SUMMARIZECOLUMNS(Craft[cr_craft], Calendar[ca_yr], "places", DISTINCTCOUNT(Scenes[sc_frame]))
+-- sql
+SELECT sc_craft AS g0, ca_yr AS g1, COUNT(DISTINCT sc_frame) AS a0 FROM scenes JOIN calendar ON sc_dt = ca_dt GROUP BY sc_craft, ca_yr
+
+## 15 | page | Search box: a piece of the product's name
+-- dax
+EVALUATE SUMMARIZECOLUMNS(Craft[cr_craft], FILTER(ALL(Scenes[sc_product]), CONTAINSSTRING(Scenes[sc_product], "_199026_")), "n", COUNTROWS(Scenes), "bytes", SUM(Scenes[sc_bytes]))
+-- sql
+SELECT sc_craft AS g0, COUNT(*) AS a0, SUM(sc_bytes) AS a1 FROM scenes WHERE sc_product LIKE '%\_199026\_%' ESCAPE '\' GROUP BY sc_craft
+-- sql
+SELECT sc_craft AS g0, COUNT(*) AS a0, SUM(sc_bytes) AS a1 FROM scenes WHERE STRPOS(sc_product, '_199026_') > 0 GROUP BY sc_craft
+-- polars
+SELECT sc_craft AS g0, COUNT(*) AS a0, SUM(sc_bytes) AS a1 FROM scenes WHERE STRPOS(sc_product, '_199026_') > 0 GROUP BY sc_craft
+
+## 16 | page | The heaviest 100 scenes
+-- dax
+EVALUATE TOPN(100, SELECTCOLUMNS(Scenes, "scene", Scenes[sc_scene], "craft", Scenes[sc_craft], "bytes", Scenes[sc_bytes]), [bytes], DESC, [scene], ASC) ORDER BY [bytes] DESC, [scene]
+-- sql
+SELECT sc_scene AS g0, sc_craft AS g1, sc_bytes AS a0 FROM scenes ORDER BY a0 DESC, g0 LIMIT 100
+
+## 17 | page | A box on the map: scenes over the Alps by year
+-- dax
+EVALUATE SUMMARIZECOLUMNS(Calendar[ca_yr], FILTER(ALL(Scenes[sc_north]), Scenes[sc_north] >= 45.5 && Scenes[sc_north] <= 49), FILTER(ALL(Scenes[sc_west]), Scenes[sc_west] >= 5 && Scenes[sc_west] <= 13), "n", COUNTROWS(Scenes)) ORDER BY Calendar[ca_yr]
+-- sql
+SELECT ca_yr AS g0, COUNT(*) AS a0 FROM scenes JOIN calendar ON sc_dt = ca_dt WHERE sc_north BETWEEN 45.5 AND 49 AND sc_west BETWEEN 5 AND 13 GROUP BY ca_yr ORDER BY g0
+
+## 18 | page | Table by level of processing: scenes, bytes, smallest, largest
+-- dax
+EVALUATE SUMMARIZECOLUMNS(Scenes[sc_level], "n", COUNTROWS(Scenes), "bytes", SUM(Scenes[sc_bytes]), "small", MIN(Scenes[sc_bytes]), "large", MAX(Scenes[sc_bytes]))
+-- sql
+SELECT sc_level AS g0, COUNT(*) AS a0, SUM(sc_bytes) AS a1, MIN(sc_bytes) AS a2, MAX(sc_bytes) AS a3 FROM scenes GROUP BY sc_level
+
+## 19 | page | Bar: scenes by month of the year, northern places only
+-- dax
+EVALUATE SUMMARIZECOLUMNS(Calendar[ca_mon], FILTER(ALL(Scenes[sc_south]), Scenes[sc_south] > 0), "n", COUNTROWS(Scenes), "cloud", AVERAGE(Scenes[sc_cloud])) ORDER BY Calendar[ca_mon]
+-- sql
+SELECT ca_mon AS g0, COUNT(*) AS a0, AVG(sc_cloud) AS a1 FROM scenes JOIN calendar ON sc_dt = ca_dt WHERE sc_south > 0 GROUP BY ca_mon ORDER BY g0
+
+## 20 | page | Table: average width in degrees by satellite, a sum on two columns
+-- dax
+EVALUATE SUMMARIZECOLUMNS(Craft[cr_craft], "north to south", AVERAGEX(Scenes, Scenes[sc_north] - Scenes[sc_south]), "n", COUNTROWS(Scenes))
+-- sql
+SELECT sc_craft AS g0, AVG(sc_north - sc_south) AS a0, COUNT(*) AS a1 FROM scenes GROUP BY sc_craft
+
+## 21 | long | Gigabytes since January, the year before, and the growth, by month since 2013
+-- dax
+DEFINE
+MEASURE Scenes[GB] = SUM(Scenes[sc_bytes]) / 1e9
+MEASURE Scenes[GB to date] = CALCULATE([GB], DATESYTD(Calendar[ca_dt]))
+MEASURE Scenes[GB before] = CALCULATE([GB to date], SAMEPERIODLASTYEAR(Calendar[ca_dt]))
+MEASURE Scenes[Growth] = VAR prior = [GB before] RETURN IF(NOT ISBLANK(prior), DIVIDE([GB to date] - prior, prior))
+EVALUATE SUMMARIZECOLUMNS(Calendar[ca_ym], FILTER(ALL(Calendar[ca_yr]), Calendar[ca_yr] >= 2013), "gb", [GB], "to date", [GB to date], "before", [GB before], "growth", [Growth]) ORDER BY Calendar[ca_ym]
+-- sql
+WITH m AS (SELECT ca_yr, ca_mon, ca_ym, SUM(sc_bytes) / 1e9 AS r FROM scenes JOIN calendar ON sc_dt = ca_dt WHERE ca_yr >= 2012 GROUP BY ca_yr, ca_mon, ca_ym), y AS (SELECT ca_yr, ca_ym, r, SUM(r) OVER (PARTITION BY ca_yr ORDER BY ca_mon ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) AS t FROM m) SELECT y.ca_ym AS g0, y.r AS a0, y.t AS a1, p.t AS a2, (y.t - p.t) / p.t AS a3 FROM y LEFT JOIN y AS p ON y.ca_ym = p.ca_ym + 100 WHERE y.ca_yr >= 2013 ORDER BY g0
+-- sql
+WITH d AS (SELECT sc_dt AS d, SUM(sc_bytes) AS b FROM scenes WHERE sc_dt >= DATE '2012-01-01' GROUP BY sc_dt), m AS (SELECT ca_yr, ca_mon, ca_ym, SUM(b) / 1e9 AS r FROM d JOIN calendar ON d = ca_dt GROUP BY ca_yr, ca_mon, ca_ym), y AS (SELECT ca_yr, ca_ym, r, SUM(r) OVER (PARTITION BY ca_yr ORDER BY ca_mon ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) AS t FROM m) SELECT y.ca_ym AS g0, y.r AS a0, y.t AS a1, p.t AS a2, (y.t - p.t) / p.t AS a3 FROM y LEFT JOIN y AS p ON y.ca_ym = p.ca_ym + 100 WHERE y.ca_yr >= 2013 ORDER BY g0
+
+## 22 | long | Running total of the archive, in terabytes, and its share of today's
+-- dax
+DEFINE
+MEASURE Scenes[TB] = SUM(Scenes[sc_bytes]) / 1e12
+MEASURE Scenes[Archive] = VAR last = MAX(Calendar[ca_dt]) RETURN CALCULATE([TB], FILTER(ALL(Calendar), Calendar[ca_dt] <= last))
+MEASURE Scenes[Of today] = DIVIDE([Archive], CALCULATE([TB], ALL(Calendar)))
+EVALUATE SUMMARIZECOLUMNS(Calendar[ca_ym], "tb", [TB], "archive", [Archive], "share", [Of today]) ORDER BY Calendar[ca_ym]
+-- sql
+WITH m AS (SELECT ca_ym, SUM(sc_bytes) / 1e12 AS n FROM scenes RIGHT JOIN calendar ON sc_dt = ca_dt GROUP BY ca_ym), r AS (SELECT ca_ym, n, SUM(n) OVER (ORDER BY ca_ym ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) AS t, SUM(n) OVER () AS w FROM m) SELECT ca_ym AS g0, n AS a0, t AS a1, t / w AS a2 FROM r WHERE t IS NOT NULL ORDER BY g0
+
+## 23 | long | Share of each satellite in its year and in the archive
+-- dax
+DEFINE
+MEASURE Scenes[N] = COUNTROWS(Scenes)
+MEASURE Scenes[Of year] = DIVIDE([N], CALCULATE([N], ALL(Craft)))
+MEASURE Scenes[Of all] = DIVIDE([N], CALCULATE([N], ALL(Craft), ALL(Calendar)))
+EVALUATE SUMMARIZECOLUMNS(Calendar[ca_yr], Craft[cr_craft], "n", [N], "of year", [Of year], "of all", [Of all])
+-- sql
+WITH g AS (SELECT ca_yr, sc_craft, COUNT(*) AS n FROM scenes JOIN calendar ON sc_dt = ca_dt GROUP BY ca_yr, sc_craft) SELECT ca_yr AS g0, sc_craft AS g1, n AS a0, CAST(n AS DOUBLE) / SUM(n) OVER (PARTITION BY ca_yr) AS a1, CAST(n AS DOUBLE) / SUM(n) OVER () AS a2 FROM g
+-- sql
+WITH d AS (SELECT sc_dt AS d, sc_craft, COUNT(*) AS c FROM scenes GROUP BY sc_dt, sc_craft), g AS (SELECT ca_yr, sc_craft, SUM(c) AS n FROM d JOIN calendar ON d = ca_dt GROUP BY ca_yr, sc_craft) SELECT ca_yr AS g0, sc_craft AS g1, n AS a0, CAST(n AS DOUBLE) / SUM(n) OVER (PARTITION BY ca_yr) AS a1, CAST(n AS DOUBLE) / SUM(n) OVER () AS a2 FROM g
+
+## 24 | long | Clear rate of a place beside its orbit's, the 200 busiest places: measures three deep
+-- dax
+DEFINE
+MEASURE Scenes[N] = COUNTROWS(Scenes)
+MEASURE Scenes[Clear] = CALCULATE([N], Scenes[sc_cloud] >= 0, Scenes[sc_cloud] < 20)
+MEASURE Scenes[Measured] = CALCULATE([N], Scenes[sc_cloud] >= 0)
+MEASURE Scenes[Rate] = DIVIDE([Clear], [Measured])
+MEASURE Scenes[Beside the orbit] = [Rate] - CALCULATE([Rate], ALLEXCEPT(Frame, Frame[fr_path]))
+EVALUATE TOPN(200, SUMMARIZECOLUMNS(Frame[fr_path], Frame[fr_row], "n", [N], "rate", [Rate], "beside", [Beside the orbit]), [n], DESC, Frame[fr_path], ASC, Frame[fr_row], ASC) ORDER BY [n] DESC, Frame[fr_path], Frame[fr_row]
+-- sql
+WITH g AS (SELECT fr_path, fr_row, COUNT(*) AS n, SUM(CASE WHEN sc_cloud >= 0 AND sc_cloud < 20 THEN 1 ELSE 0 END) AS c, SUM(CASE WHEN sc_cloud >= 0 THEN 1 ELSE 0 END) AS m FROM scenes JOIN frame ON sc_frame = fr_frame GROUP BY fr_path, fr_row), p AS (SELECT fr_path AS q, CAST(SUM(c) AS DOUBLE) / SUM(m) AS r FROM g GROUP BY fr_path) SELECT fr_path AS g0, fr_row AS g1, n AS a0, CAST(NULLIF(c, 0) AS DOUBLE) / m AS a1, CAST(c AS DOUBLE) / m - r AS a2 FROM g JOIN p ON fr_path = q ORDER BY a0 DESC, g0, g1 LIMIT 200
+-- sql
+WITH k AS (SELECT sc_frame AS f, COUNT(*) AS n, SUM(CASE WHEN sc_cloud >= 0 AND sc_cloud < 20 THEN 1 ELSE 0 END) AS c, SUM(CASE WHEN sc_cloud >= 0 THEN 1 ELSE 0 END) AS m FROM scenes GROUP BY sc_frame), g AS (SELECT fr_path, fr_row, n, c, m FROM k JOIN frame ON f = fr_frame), p AS (SELECT fr_path AS q, CAST(SUM(c) AS DOUBLE) / SUM(m) AS r FROM g GROUP BY fr_path) SELECT fr_path AS g0, fr_row AS g1, n AS a0, CAST(NULLIF(c, 0) AS DOUBLE) / m AS a1, CAST(c AS DOUBLE) / m - r AS a2 FROM g JOIN p ON fr_path = q ORDER BY a0 DESC, g0, g1 LIMIT 200
+
+## 25 | long | Rank of the orbits by scenes in 2020, and in 2019
+-- dax
+DEFINE
+MEASURE Scenes[N] = COUNTROWS(Scenes)
+MEASURE Scenes[Before] = CALCULATE([N], SAMEPERIODLASTYEAR(Calendar[ca_dt]))
+MEASURE Scenes[Rank] = IF([N] > 0, RANKX(ALL(Frame[fr_path]), [N], , DESC, SKIP))
+MEASURE Scenes[Rank before] = IF([Before] > 0, RANKX(ALL(Frame[fr_path]), [Before], , DESC, SKIP))
+EVALUATE SUMMARIZECOLUMNS(Frame[fr_path], TREATAS({2020}, Calendar[ca_yr]), "n", [N], "rank", [Rank], "rank before", [Rank before])
+-- sql
+WITH g AS (SELECT fr_path, SUM(CASE WHEN ca_yr = 2020 THEN 1 ELSE 0 END) AS n, SUM(CASE WHEN ca_yr = 2019 THEN 1 ELSE 0 END) AS b FROM scenes JOIN frame ON sc_frame = fr_frame JOIN calendar ON sc_dt = ca_dt WHERE ca_yr IN (2019, 2020) GROUP BY fr_path) SELECT fr_path AS g0, NULLIF(n, 0) AS a0, CASE WHEN n > 0 THEN RANK() OVER (ORDER BY n DESC) END AS a1, CASE WHEN b > 0 THEN RANK() OVER (ORDER BY b DESC) END AS a2 FROM g
+
+## 26 | long | Years in which a place was seen more than 40 times, by satellite
+-- dax
+DEFINE
+MEASURE Scenes[N] = COUNTROWS(Scenes)
+MEASURE Scenes[Busy places] = COUNTROWS(FILTER(VALUES(Frame[fr_frame]), [N] > 40))
+EVALUATE SUMMARIZECOLUMNS(Craft[cr_craft], Calendar[ca_yr], "busy", [Busy places])
+-- sql
+WITH g AS (SELECT sc_craft, ca_yr, sc_frame FROM scenes JOIN calendar ON sc_dt = ca_dt GROUP BY sc_craft, ca_yr, sc_frame HAVING COUNT(*) > 40) SELECT sc_craft AS g0, ca_yr AS g1, COUNT(*) AS a0 FROM g GROUP BY sc_craft, ca_yr
+
+## 27 | long | A chosen measure: scenes, terabytes or clear rate, by year
+-- dax
+DEFINE
+MEASURE Scenes[N] = COUNTROWS(Scenes)
+MEASURE Scenes[TB] = SUM(Scenes[sc_bytes]) / 1e12
+MEASURE Scenes[Clear rate] = DIVIDE(CALCULATE([N], Scenes[sc_cloud] >= 0, Scenes[sc_cloud] < 20), CALCULATE([N], Scenes[sc_cloud] >= 0))
+MEASURE Scenes[Chosen] = SWITCH(SELECTEDVALUE(Choice[ch_name]), "Scenes", [N], "Terabytes", [TB], "Clear rate", [Clear rate])
+EVALUATE SUMMARIZECOLUMNS(Calendar[ca_yr], TREATAS({"Clear rate"}, Choice[ch_name]), "chosen", [Chosen]) ORDER BY Calendar[ca_yr]
+-- sql
+SELECT ca_yr AS g0, CAST(NULLIF(SUM(CASE WHEN sc_cloud >= 0 AND sc_cloud < 20 THEN 1 ELSE 0 END), 0) AS DOUBLE) / SUM(CASE WHEN sc_cloud >= 0 THEN 1 ELSE 0 END) AS a0 FROM scenes JOIN calendar ON sc_dt = ca_dt GROUP BY ca_yr ORDER BY g0
+-- sql
+WITH g AS (SELECT sc_dt AS d, SUM(CASE WHEN sc_cloud >= 0 AND sc_cloud < 20 THEN 1 ELSE 0 END) AS c, SUM(CASE WHEN sc_cloud >= 0 THEN 1 ELSE 0 END) AS m FROM scenes GROUP BY sc_dt) SELECT ca_yr AS g0, CAST(NULLIF(SUM(c), 0) AS DOUBLE) / SUM(m) AS a0 FROM g JOIN calendar ON d = ca_dt GROUP BY ca_yr ORDER BY g0
+
+## 28 | long | Average scenes of a place, by year and category
+-- dax
+DEFINE
+MEASURE Scenes[N] = COUNTROWS(Scenes)
+MEASURE Scenes[Of a place] = AVERAGEX(VALUES(Scenes[sc_frame]), [N])
+EVALUATE SUMMARIZECOLUMNS(Calendar[ca_yr], Scenes[sc_category], "n", [N], "each", [Of a place])
+-- sql
+SELECT ca_yr AS g0, sc_category AS g1, COUNT(*) AS a0, CAST(COUNT(*) AS DOUBLE) / COUNT(DISTINCT sc_frame) AS a1 FROM scenes JOIN calendar ON sc_dt = ca_dt GROUP BY ca_yr, sc_category
+
+## 29 | long | Scenes of the last 90 days, for each day of 2020 and 2021
+-- dax
+DEFINE
+MEASURE Scenes[N] = COUNTROWS(Scenes)
+MEASURE Scenes[Ninety days] = CALCULATE([N], DATESINPERIOD(Calendar[ca_dt], MAX(Calendar[ca_dt]), -90, DAY))
+EVALUATE SUMMARIZECOLUMNS(Calendar[ca_dt], FILTER(ALL(Calendar[ca_yr]), Calendar[ca_yr] >= 2020), "n", [N], "ninety", [Ninety days]) ORDER BY Calendar[ca_dt]
+-- sql
+WITH d AS (SELECT ca_dt, COUNT(sc_dt) AS n FROM calendar LEFT JOIN scenes ON sc_dt = ca_dt WHERE ca_dt >= DATE '2019-09-01' GROUP BY ca_dt), w AS (SELECT ca_dt, n, SUM(n) OVER (ORDER BY ca_dt ROWS BETWEEN 89 PRECEDING AND CURRENT ROW) AS t FROM d) SELECT ca_dt AS g0, NULLIF(n, 0) AS a0, t AS a1 FROM w WHERE ca_dt >= DATE '2020-01-01' ORDER BY g0
+
+## 30 | long | The clearest quarter of each satellite, with variables
+-- dax
+DEFINE
+MEASURE Scenes[Cloud] = CALCULATE(AVERAGE(Scenes[sc_cloud]), Scenes[sc_cloud] >= 0)
+MEASURE Scenes[Best] = VAR quarters = ADDCOLUMNS(VALUES(Calendar[ca_qtr]), "@c", [Cloud]) RETURN MINX(quarters, [@c])
+MEASURE Scenes[Best quarter] = VAR best = [Best] RETURN MINX(FILTER(VALUES(Calendar[ca_qtr]), [Cloud] = best), Calendar[ca_qtr])
+EVALUATE SUMMARIZECOLUMNS(Craft[cr_craft], "cloud", [Cloud], "best", [Best], "quarter", [Best quarter])
+-- sql
+WITH q AS (SELECT sc_craft, ca_qtr, SUM(sc_cloud) AS s, COUNT(*) AS n, AVG(sc_cloud) AS c FROM scenes JOIN calendar ON sc_dt = ca_dt WHERE sc_cloud >= 0 GROUP BY sc_craft, ca_qtr), b AS (SELECT sc_craft AS k, SUM(s) / SUM(n) AS w, MIN(c) AS m FROM q GROUP BY sc_craft) SELECT sc_craft AS g0, w AS a0, m AS a1, MIN(ca_qtr) AS a2 FROM q JOIN b ON sc_craft = k AND c = m GROUP BY sc_craft, w, m

@@ -1,0 +1,270 @@
+# Daily weather records, 1948 and 1949: 30 questions. The groupings also have a text that groups before it joins.
+# Values are tenths of a millimetre or of a degree. A reading that failed a quality check has a mark in ob_quality.
+
+## 01 | page | Cards: readings, stations, days
+-- dax
+EVALUATE ROW("readings", COUNTROWS(Obs), "stations", DISTINCTCOUNT(Obs[ob_station]), "days", DISTINCTCOUNT(Obs[ob_dt]))
+-- sql
+SELECT COUNT(*) AS a0, COUNT(DISTINCT ob_station) AS a1, COUNT(DISTINCT ob_dt) AS a2 FROM obs
+
+## 02 | page | Bar: readings by country
+-- dax
+EVALUATE SUMMARIZECOLUMNS(Country[co_name], "n", COUNTROWS(Obs)) ORDER BY [n] DESC
+-- sql
+SELECT co_name AS g0, COUNT(*) AS a0 FROM obs LEFT JOIN station ON ob_station = st_station LEFT JOIN country ON st_country = co_country GROUP BY co_name ORDER BY a0 DESC
+-- sql
+WITH g AS (SELECT ob_station AS s, COUNT(*) AS n FROM obs GROUP BY ob_station) SELECT co_name AS g0, SUM(n) AS a0 FROM g JOIN station ON s = st_station LEFT JOIN country ON st_country = co_country GROUP BY co_name ORDER BY a0 DESC
+
+## 03 | page | Line: average highest temperature by month
+-- dax
+EVALUATE SUMMARIZECOLUMNS(Calendar[ca_ym], TREATAS({"TMAX"}, Element[el_element]), "t", AVERAGE(Obs[ob_value]) / 10) ORDER BY Calendar[ca_ym]
+-- sql
+SELECT ca_ym AS g0, AVG(ob_value) / 10 AS a0 FROM obs JOIN calendar ON ob_dt = ca_dt WHERE ob_element = 'TMAX' GROUP BY ca_ym ORDER BY g0
+-- sql
+WITH g AS (SELECT ob_dt AS d, SUM(ob_value) AS v, COUNT(*) AS n FROM obs WHERE ob_element = 'TMAX' GROUP BY ob_dt) SELECT ca_ym AS g0, CAST(SUM(v) AS DOUBLE) / SUM(n) / 10 AS a0 FROM g JOIN calendar ON d = ca_dt GROUP BY ca_ym ORDER BY g0
+
+## 04 | page | Matrix with totals: readings by family of element and month
+-- dax
+EVALUATE SUMMARIZECOLUMNS(ROLLUPADDISSUBTOTAL(Element[el_family], "s0"), ROLLUPADDISSUBTOTAL(Calendar[ca_ym], "s1"), "n", COUNTROWS(Obs))
+-- sql
+SELECT el_family AS g0, ca_ym AS g1, GROUPING(el_family) AS s0, GROUPING(ca_ym) AS s1, COUNT(*) AS a0 FROM obs JOIN element ON ob_element = el_element JOIN calendar ON ob_dt = ca_dt GROUP BY CUBE (el_family, ca_ym)
+-- sql
+WITH k AS (SELECT ob_element AS e, ob_dt AS d, COUNT(*) AS n FROM obs GROUP BY ob_element, ob_dt), g AS (SELECT el_family, ca_ym, SUM(n) AS n FROM k JOIN element ON e = el_element JOIN calendar ON d = ca_dt GROUP BY el_family, ca_ym) SELECT CAST(el_family AS VARCHAR) AS g0, ca_ym AS g1, 0 AS s0, 0 AS s1, n AS a0 FROM g UNION ALL SELECT CAST(el_family AS VARCHAR), CAST(NULL AS BIGINT), 0, 1, SUM(n) FROM g GROUP BY el_family UNION ALL SELECT CAST(NULL AS VARCHAR), ca_ym, 1, 0, SUM(n) FROM g GROUP BY ca_ym UNION ALL SELECT CAST(NULL AS VARCHAR), CAST(NULL AS BIGINT), 1, 1, SUM(n) FROM g
+-- polars
+WITH g AS (SELECT el_family, ca_ym, COUNT(*) AS n FROM obs JOIN element ON ob_element = el_element JOIN calendar ON ob_dt = ca_dt GROUP BY el_family, ca_ym) SELECT CAST(el_family AS VARCHAR) AS g0, ca_ym AS g1, 0 AS s0, 0 AS s1, n AS a0 FROM g UNION ALL SELECT CAST(el_family AS VARCHAR) AS g0, CAST(NULL AS BIGINT) AS g1, 0 AS s0, 1 AS s1, SUM(n) AS a0 FROM g GROUP BY el_family UNION ALL SELECT CAST(NULL AS VARCHAR) AS g0, ca_ym AS g1, 1 AS s0, 0 AS s1, SUM(n) AS a0 FROM g GROUP BY ca_ym UNION ALL SELECT CAST(NULL AS VARCHAR) AS g0, CAST(NULL AS BIGINT) AS g1, 1 AS s0, 1 AS s1, SUM(n) AS a0 FROM g
+-- polars
+WITH k AS (SELECT ob_element AS e, ob_dt AS d, COUNT(*) AS n FROM obs GROUP BY ob_element, ob_dt), g AS (SELECT el_family, ca_ym, SUM(n) AS n FROM k JOIN element ON e = el_element JOIN calendar ON d = ca_dt GROUP BY el_family, ca_ym) SELECT CAST(el_family AS VARCHAR) AS g0, ca_ym AS g1, 0 AS s0, 0 AS s1, n AS a0 FROM g UNION ALL SELECT CAST(el_family AS VARCHAR), CAST(NULL AS BIGINT), 0, 1, SUM(n) FROM g GROUP BY el_family UNION ALL SELECT CAST(NULL AS VARCHAR), ca_ym, 1, 0, SUM(n) FROM g GROUP BY ca_ym UNION ALL SELECT CAST(NULL AS VARCHAR), CAST(NULL AS BIGINT), 1, 1, SUM(n) FROM g
+
+## 05 | page | Four slicers together: temperatures of the third quarter of 1949 by American state
+-- dax
+EVALUATE SUMMARIZECOLUMNS(State[sa_name], TREATAS({"United States"}, Country[co_name]), TREATAS({1949}, Calendar[ca_yr]), TREATAS({3}, Calendar[ca_qtr]), TREATAS({"TMAX", "TMIN"}, Element[el_element]), "t", AVERAGE(Obs[ob_value]) / 10, "n", COUNTROWS(Obs)) ORDER BY State[sa_name]
+-- sql
+SELECT sa_name AS g0, AVG(ob_value) / 10 AS a0, COUNT(*) AS a1 FROM obs JOIN station ON ob_station = st_station JOIN country ON st_country = co_country LEFT JOIN state ON st_state = sa_state JOIN calendar ON ob_dt = ca_dt WHERE co_name = 'United States' AND ca_yr = 1949 AND ca_qtr = 3 AND ob_element IN ('TMAX', 'TMIN') GROUP BY sa_name ORDER BY g0
+-- sql
+WITH g AS (SELECT ob_station AS s, SUM(ob_value) AS v, COUNT(*) AS n FROM obs WHERE ob_dt >= DATE '1949-07-01' AND ob_dt < DATE '1949-10-01' AND ob_element IN ('TMAX', 'TMIN') GROUP BY ob_station) SELECT sa_name AS g0, CAST(SUM(v) AS DOUBLE) / SUM(n) / 10 AS a0, SUM(n) AS a1 FROM g JOIN station ON s = st_station JOIN country ON st_country = co_country LEFT JOIN state ON st_state = sa_state WHERE co_name = 'United States' GROUP BY sa_name ORDER BY g0
+
+## 06 | page | Top 20 stations by rain in 1949
+-- dax
+EVALUATE TOPN(20, SUMMARIZECOLUMNS(Station[st_station], Station[st_name], TREATAS({1949}, Calendar[ca_yr]), TREATAS({"PRCP"}, Element[el_element]), "mm", SUM(Obs[ob_value]) / 10), [mm], DESC, Station[st_station], ASC) ORDER BY [mm] DESC, Station[st_station]
+-- sql
+SELECT st_station AS g0, st_name AS g1, SUM(ob_value) / 10.0 AS a0 FROM obs JOIN station ON ob_station = st_station JOIN calendar ON ob_dt = ca_dt WHERE ca_yr = 1949 AND ob_element = 'PRCP' GROUP BY st_station, st_name ORDER BY a0 DESC, g0 LIMIT 20
+
+## 07 | page | Table: stations that measure each element
+-- dax
+EVALUATE SUMMARIZECOLUMNS(Element[el_element], "stations", DISTINCTCOUNT(Obs[ob_station])) ORDER BY [stations] DESC
+-- sql
+SELECT ob_element AS g0, COUNT(DISTINCT ob_station) AS a0 FROM obs GROUP BY ob_element ORDER BY a0 DESC
+-- sql
+WITH k AS (SELECT DISTINCT ob_element, ob_station FROM obs) SELECT ob_element AS g0, COUNT(*) AS a0 FROM k GROUP BY ob_element ORDER BY a0 DESC
+
+## 08 | page | Table of stations, the first 500: readings, first and last day
+-- dax
+EVALUATE TOPN(500, SUMMARIZECOLUMNS(Obs[ob_station], "n", COUNTROWS(Obs), "first", MIN(Obs[ob_dt]), "last", MAX(Obs[ob_dt])), Obs[ob_station], ASC) ORDER BY Obs[ob_station]
+-- sql
+SELECT ob_station AS g0, COUNT(*) AS a0, MIN(ob_dt) AS a1, MAX(ob_dt) AS a2 FROM obs GROUP BY ob_station ORDER BY g0 LIMIT 500
+-- polars
+SELECT CAST(ob_station AS VARCHAR) AS g0, a0, a1, a2 FROM (SELECT ob_station, COUNT(*) AS a0, MIN(ob_dt) AS a1, MAX(ob_dt) AS a2 FROM obs GROUP BY ob_station) AS t ORDER BY g0 LIMIT 500
+
+## 09 | page | Detail rows: impossible temperatures (above 60 degrees)
+-- dax
+EVALUATE SELECTCOLUMNS(FILTER(Obs, Obs[ob_element] IN {"TMAX", "TMIN", "TOBS", "TAVG"} && Obs[ob_value] > 600), "station", Obs[ob_station], "day", Obs[ob_dt], "element", Obs[ob_element], "value", Obs[ob_value], "mark", Obs[ob_quality])
+-- sql
+SELECT ob_station AS g0, ob_dt AS g1, ob_element AS g2, ob_value AS a0, ob_quality AS a1 FROM obs WHERE ob_element IN ('TMAX', 'TMIN', 'TOBS', 'TAVG') AND ob_value > 600
+
+## 10 | page | Bar: readings by quality mark, blanks included
+-- dax
+EVALUATE SUMMARIZECOLUMNS(Obs[ob_quality], "n", COUNTROWS(Obs)) ORDER BY [n] DESC
+-- sql
+SELECT ob_quality AS g0, COUNT(*) AS a0 FROM obs GROUP BY ob_quality ORDER BY a0 DESC
+
+## 11 | page | Table: how many readings have no hour, by source
+-- dax
+EVALUATE SUMMARIZECOLUMNS(Obs[ob_source], "n", COUNTROWS(Obs), "none", COUNTBLANK(Obs[ob_time])) ORDER BY Obs[ob_source]
+-- sql
+SELECT ob_source AS g0, COUNT(*) AS a0, NULLIF(COUNT(*) - COUNT(ob_time), 0) AS a1 FROM obs GROUP BY ob_source ORDER BY g0
+
+## 12 | page | Bar: station days of heavy rain (50 mm) by country
+-- dax
+EVALUATE SUMMARIZECOLUMNS(Country[co_name], TREATAS({"PRCP"}, Element[el_element]), "days", CALCULATE(COUNTROWS(Obs), Obs[ob_value] >= 500)) ORDER BY [days] DESC
+-- sql
+SELECT co_name AS g0, COUNT(*) AS a0 FROM obs JOIN station ON ob_station = st_station LEFT JOIN country ON st_country = co_country WHERE ob_element = 'PRCP' AND ob_value >= 500 GROUP BY co_name ORDER BY a0 DESC
+-- sql
+WITH g AS (SELECT ob_station AS s, COUNT(*) AS n FROM obs WHERE ob_element = 'PRCP' AND ob_value >= 500 GROUP BY ob_station) SELECT co_name AS g0, SUM(n) AS a0 FROM g JOIN station ON s = st_station LEFT JOIN country ON st_country = co_country GROUP BY co_name ORDER BY a0 DESC
+
+## 13 | page | Matrix: average highest temperature by state and month of the year
+-- dax
+EVALUATE SUMMARIZECOLUMNS(State[sa_name], Calendar[ca_mon], TREATAS({"TMAX"}, Element[el_element]), "t", AVERAGE(Obs[ob_value]) / 10) ORDER BY State[sa_name], Calendar[ca_mon]
+-- sql
+SELECT sa_name AS g0, ca_mon AS g1, AVG(ob_value) / 10 AS a0 FROM obs JOIN station ON ob_station = st_station LEFT JOIN state ON st_state = sa_state JOIN calendar ON ob_dt = ca_dt WHERE ob_element = 'TMAX' GROUP BY sa_name, ca_mon ORDER BY g0, g1
+-- sql
+WITH g AS (SELECT ob_station AS s, ob_dt, SUM(ob_value) AS v, COUNT(*) AS n FROM obs WHERE ob_element = 'TMAX' GROUP BY ob_station, ob_dt) SELECT sa_name AS g0, ca_mon AS g1, CAST(SUM(v) AS DOUBLE) / SUM(n) / 10 AS a0 FROM g JOIN station ON s = st_station LEFT JOIN state ON st_state = sa_state JOIN calendar ON ob_dt = ca_dt GROUP BY sa_name, ca_mon
+
+## 14 | page | Matrix: the wettest day of each country and year, failed readings left out
+-- dax
+EVALUATE SUMMARIZECOLUMNS(Country[co_name], Calendar[ca_yr], TREATAS({"PRCP"}, Element[el_element]), "mm", CALCULATE(MAX(Obs[ob_value]) / 10, ISBLANK(Obs[ob_quality])))
+-- sql
+SELECT co_name AS g0, ca_yr AS g1, MAX(ob_value) / 10.0 AS a0 FROM obs JOIN station ON ob_station = st_station LEFT JOIN country ON st_country = co_country JOIN calendar ON ob_dt = ca_dt WHERE ob_element = 'PRCP' AND ob_quality IS NULL GROUP BY co_name, ca_yr
+-- sql
+WITH g AS (SELECT ob_station AS s, ca_yr, MAX(ob_value) AS m FROM obs JOIN calendar ON ob_dt = ca_dt WHERE ob_element = 'PRCP' AND ob_quality IS NULL GROUP BY ob_station, ca_yr) SELECT co_name AS g0, ca_yr AS g1, MAX(m) / 10.0 AS a0 FROM g JOIN station ON s = st_station LEFT JOIN country ON st_country = co_country GROUP BY co_name, ca_yr
+
+## 15 | page | Table: readings, lowest, highest and average value by element
+-- dax
+EVALUATE SUMMARIZECOLUMNS(Element[el_element], "n", COUNTROWS(Obs), "low", MIN(Obs[ob_value]), "high", MAX(Obs[ob_value]), "mean", AVERAGE(Obs[ob_value])) ORDER BY Element[el_element]
+-- sql
+SELECT ob_element AS g0, COUNT(*) AS a0, MIN(ob_value) AS a1, MAX(ob_value) AS a2, AVG(ob_value) AS a3 FROM obs GROUP BY ob_element ORDER BY g0
+
+## 16 | page | Line: stations that report each day
+-- dax
+EVALUATE SUMMARIZECOLUMNS(Calendar[ca_dt], "stations", DISTINCTCOUNT(Obs[ob_station]), "n", COUNTROWS(Obs)) ORDER BY Calendar[ca_dt]
+-- sql
+SELECT ob_dt AS g0, COUNT(DISTINCT ob_station) AS a0, COUNT(*) AS a1 FROM obs GROUP BY ob_dt ORDER BY g0
+-- sql
+WITH k AS (SELECT ob_dt, ob_station, COUNT(*) AS n FROM obs GROUP BY ob_dt, ob_station) SELECT ob_dt AS g0, COUNT(*) AS a0, SUM(n) AS a1 FROM k GROUP BY ob_dt ORDER BY g0
+
+## 17 | page | Matrix: stations that measure rain, by country and month
+-- dax
+EVALUATE SUMMARIZECOLUMNS(Country[co_name], Calendar[ca_ym], TREATAS({"PRCP"}, Element[el_element]), "stations", DISTINCTCOUNT(Obs[ob_station]))
+-- sql
+SELECT co_name AS g0, ca_ym AS g1, COUNT(DISTINCT ob_station) AS a0 FROM obs JOIN station ON ob_station = st_station LEFT JOIN country ON st_country = co_country JOIN calendar ON ob_dt = ca_dt WHERE ob_element = 'PRCP' GROUP BY co_name, ca_ym
+-- sql
+WITH g AS (SELECT DISTINCT ob_station AS s, ca_ym FROM obs JOIN calendar ON ob_dt = ca_dt WHERE ob_element = 'PRCP') SELECT co_name AS g0, ca_ym AS g1, COUNT(*) AS a0 FROM g JOIN station ON s = st_station LEFT JOIN country ON st_country = co_country GROUP BY co_name, ca_ym
+
+## 18 | page | Search box: readings of the airports, by country
+-- dax
+EVALUATE SUMMARIZECOLUMNS(Country[co_name], FILTER(ALL(Station[st_name]), CONTAINSSTRING(Station[st_name], "AIRPORT")), "n", COUNTROWS(Obs)) ORDER BY [n] DESC
+-- sql
+SELECT co_name AS g0, COUNT(*) AS a0 FROM obs JOIN station ON ob_station = st_station LEFT JOIN country ON st_country = co_country WHERE st_name LIKE '%AIRPORT%' GROUP BY co_name ORDER BY a0 DESC
+-- sql
+WITH g AS (SELECT ob_station AS s, COUNT(*) AS n FROM obs GROUP BY ob_station) SELECT co_name AS g0, SUM(n) AS a0 FROM g JOIN station ON s = st_station LEFT JOIN country ON st_country = co_country WHERE st_name LIKE '%AIRPORT%' GROUP BY co_name ORDER BY a0 DESC
+
+## 19 | page | Line: night temperatures of the stations above 2,000 metres
+-- dax
+EVALUATE SUMMARIZECOLUMNS(Calendar[ca_ym], TREATAS({"TMIN"}, Element[el_element]), FILTER(ALL(Station[st_elevation]), Station[st_elevation] > 2000), "t", AVERAGE(Obs[ob_value]) / 10, "stations", DISTINCTCOUNT(Obs[ob_station])) ORDER BY Calendar[ca_ym]
+-- sql
+SELECT ca_ym AS g0, AVG(ob_value) / 10 AS a0, COUNT(DISTINCT ob_station) AS a1 FROM obs JOIN station ON ob_station = st_station JOIN calendar ON ob_dt = ca_dt WHERE ob_element = 'TMIN' AND st_elevation > 2000 GROUP BY ca_ym ORDER BY g0
+
+## 20 | page | Detail rows: the 100 deepest snows of February 1949
+-- dax
+EVALUATE TOPN(100, SELECTCOLUMNS(CALCULATETABLE(Obs, Obs[ob_element] = "SNWD", Calendar[ca_ym] = 194902), "station", Obs[ob_station], "day", Obs[ob_dt], "mm", Obs[ob_value], "source", Obs[ob_source]), [mm], DESC, [station], ASC, [day], ASC) ORDER BY [mm] DESC, [station], [day]
+-- sql
+SELECT ob_station AS g0, ob_dt AS g1, ob_value AS a0, ob_source AS a1 FROM obs WHERE ob_element = 'SNWD' AND ob_dt >= DATE '1949-02-01' AND ob_dt < DATE '1949-03-01' ORDER BY a0 DESC, g0, g1 LIMIT 100
+-- polars
+SELECT CAST(ob_station AS VARCHAR) AS g0, ob_dt AS g1, ob_value AS a0, ob_source AS a1 FROM obs WHERE ob_element = 'SNWD' AND ob_dt >= DATE '1949-02-01' AND ob_dt < DATE '1949-03-01' ORDER BY a0 DESC, g0, g1 LIMIT 100
+
+## 21 | long | Rain of a rainy day beside the world's, by country: measures three deep
+-- dax
+DEFINE
+MEASURE Obs[Rain] = CALCULATE(SUM(Obs[ob_value]) / 10, Element[el_element] = "PRCP", ISBLANK(Obs[ob_quality]))
+MEASURE Obs[Rainy days] = CALCULATE(COUNTROWS(Obs), Element[el_element] = "PRCP", ISBLANK(Obs[ob_quality]), Obs[ob_value] > 0)
+MEASURE Obs[Rain of a day] = DIVIDE([Rain], [Rainy days])
+MEASURE Obs[Beside the world] = VAR world = CALCULATE([Rain of a day], ALL(Country)) RETURN DIVIDE([Rain of a day] - world, world)
+EVALUATE SUMMARIZECOLUMNS(Country[co_name], "rain", [Rain], "day", [Rain of a day], "beside", IF(NOT ISBLANK([Rain of a day]), [Beside the world]))
+-- sql
+WITH g AS (SELECT co_name, SUM(ob_value) / 10.0 AS r, SUM(CASE WHEN ob_value > 0 THEN 1 ELSE 0 END) AS d FROM obs JOIN station ON ob_station = st_station LEFT JOIN country ON st_country = co_country WHERE ob_element = 'PRCP' AND ob_quality IS NULL GROUP BY co_name), w AS (SELECT SUM(r) / SUM(d) AS x FROM g) SELECT co_name AS g0, r AS a0, r / NULLIF(d, 0) AS a1, (r / NULLIF(d, 0) - x) / x AS a2 FROM g CROSS JOIN w
+-- sql
+WITH k AS (SELECT ob_station AS s, SUM(ob_value) AS v, SUM(CASE WHEN ob_value > 0 THEN 1 ELSE 0 END) AS e FROM obs WHERE ob_element = 'PRCP' AND ob_quality IS NULL GROUP BY ob_station), g AS (SELECT co_name, SUM(v) / 10.0 AS r, SUM(e) AS d FROM k JOIN station ON s = st_station LEFT JOIN country ON st_country = co_country GROUP BY co_name), w AS (SELECT SUM(r) / SUM(d) AS x FROM g) SELECT co_name AS g0, r AS a0, r / NULLIF(d, 0) AS a1, (r / NULLIF(d, 0) - x) / x AS a2 FROM g CROSS JOIN w
+
+## 22 | long | Share of each state in the readings of its country and of the world
+-- dax
+DEFINE
+MEASURE Obs[N] = COUNTROWS(Obs)
+MEASURE Obs[Of country] = DIVIDE([N], CALCULATE([N], REMOVEFILTERS(State)))
+MEASURE Obs[Of world] = DIVIDE([N], CALCULATE([N], ALL(Station), ALL(State), ALL(Country)))
+EVALUATE SUMMARIZECOLUMNS(Country[co_name], State[sa_name], "n", [N], "of country", IF([N] > 0, [Of country]), "of world", [Of world])
+-- sql
+WITH g AS (SELECT co_name, sa_name, COUNT(*) AS n FROM obs JOIN station ON ob_station = st_station LEFT JOIN country ON st_country = co_country LEFT JOIN state ON st_state = sa_state GROUP BY co_name, sa_name) SELECT co_name AS g0, sa_name AS g1, n AS a0, CAST(n AS DOUBLE) / SUM(n) OVER (PARTITION BY co_name) AS a1, CAST(n AS DOUBLE) / SUM(n) OVER () AS a2 FROM g
+-- sql
+WITH k AS (SELECT ob_station AS s, COUNT(*) AS n FROM obs GROUP BY ob_station), g AS (SELECT co_name, sa_name, SUM(n) AS n FROM k JOIN station ON s = st_station LEFT JOIN country ON st_country = co_country LEFT JOIN state ON st_state = sa_state GROUP BY co_name, sa_name) SELECT co_name AS g0, sa_name AS g1, n AS a0, CAST(n AS DOUBLE) / SUM(n) OVER (PARTITION BY co_name) AS a1, CAST(n AS DOUBLE) / SUM(n) OVER () AS a2 FROM g
+
+## 23 | long | Rain since January, and to the same month of the year before
+-- dax
+DEFINE
+MEASURE Obs[Rain] = CALCULATE(SUM(Obs[ob_value]) / 10, Element[el_element] = "PRCP")
+MEASURE Obs[Rain to date] = CALCULATE([Rain], DATESYTD(Calendar[ca_dt]))
+MEASURE Obs[Rain to date, year before] = CALCULATE([Rain to date], SAMEPERIODLASTYEAR(Calendar[ca_dt]))
+MEASURE Obs[Growth] = VAR prior = [Rain to date, year before] RETURN IF(NOT ISBLANK(prior), DIVIDE([Rain to date] - prior, prior))
+EVALUATE SUMMARIZECOLUMNS(Calendar[ca_ym], "month", [Rain], "to date", [Rain to date], "before", [Rain to date, year before], "growth", [Growth]) ORDER BY Calendar[ca_ym]
+-- sql
+WITH m AS (SELECT ca_yr, ca_mon, ca_ym, SUM(ob_value) / 10.0 AS r FROM obs JOIN calendar ON ob_dt = ca_dt WHERE ob_element = 'PRCP' GROUP BY ca_yr, ca_mon, ca_ym), y AS (SELECT ca_yr, ca_mon, ca_ym, r, SUM(r) OVER (PARTITION BY ca_yr ORDER BY ca_mon ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) AS t FROM m) SELECT y.ca_ym AS g0, y.r AS a0, y.t AS a1, p.t AS a2, (y.t - p.t) / p.t AS a3 FROM y LEFT JOIN y AS p ON y.ca_ym = p.ca_ym + 100 ORDER BY g0
+-- sql
+WITH d AS (SELECT ob_dt AS d, SUM(ob_value) AS v FROM obs WHERE ob_element = 'PRCP' GROUP BY ob_dt), m AS (SELECT ca_yr, ca_mon, ca_ym, SUM(v) / 10.0 AS r FROM d JOIN calendar ON d = ca_dt GROUP BY ca_yr, ca_mon, ca_ym), y AS (SELECT ca_yr, ca_mon, ca_ym, r, SUM(r) OVER (PARTITION BY ca_yr ORDER BY ca_mon ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) AS t FROM m) SELECT y.ca_ym AS g0, y.r AS a0, y.t AS a1, p.t AS a2, (y.t - p.t) / p.t AS a3 FROM y LEFT JOIN y AS p ON y.ca_ym = p.ca_ym + 100 ORDER BY g0
+
+## 24 | long | Running total of the readings, and its share of the end
+-- dax
+DEFINE
+MEASURE Obs[N] = COUNTROWS(Obs)
+MEASURE Obs[So far] = VAR last = MAX(Calendar[ca_dt]) RETURN CALCULATE([N], FILTER(ALL(Calendar), Calendar[ca_dt] <= last))
+MEASURE Obs[Share so far] = DIVIDE([So far], CALCULATE([N], ALL(Calendar)))
+EVALUATE SUMMARIZECOLUMNS(Calendar[ca_ym], "n", [N], "so far", [So far], "share", [Share so far]) ORDER BY Calendar[ca_ym]
+-- sql
+WITH m AS (SELECT ca_ym, COUNT(*) AS n FROM obs JOIN calendar ON ob_dt = ca_dt GROUP BY ca_ym) SELECT ca_ym AS g0, n AS a0, SUM(n) OVER (ORDER BY ca_ym ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) AS a1, CAST(SUM(n) OVER (ORDER BY ca_ym ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) AS DOUBLE) / SUM(n) OVER () AS a2 FROM m ORDER BY g0
+-- sql
+WITH d AS (SELECT ob_dt AS d, COUNT(*) AS c FROM obs GROUP BY ob_dt), m AS (SELECT ca_ym, SUM(c) AS n FROM d JOIN calendar ON d = ca_dt GROUP BY ca_ym) SELECT ca_ym AS g0, n AS a0, SUM(n) OVER (ORDER BY ca_ym ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) AS a1, CAST(SUM(n) OVER (ORDER BY ca_ym ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) AS DOUBLE) / SUM(n) OVER () AS a2 FROM m ORDER BY g0
+
+## 25 | long | Rank of the countries by average highest temperature
+-- dax
+DEFINE
+MEASURE Obs[High] = CALCULATE(AVERAGE(Obs[ob_value]) / 10, Element[el_element] = "TMAX", ISBLANK(Obs[ob_quality]))
+MEASURE Obs[Rank] = IF(NOT ISBLANK([High]), RANKX(FILTER(ALL(Country[co_name]), NOT ISBLANK([High])), [High], , DESC, SKIP))
+EVALUATE SUMMARIZECOLUMNS(Country[co_name], "high", [High], "rank", [Rank]) ORDER BY [rank], Country[co_name]
+-- sql
+WITH g AS (SELECT co_name, AVG(ob_value) / 10 AS h FROM obs JOIN station ON ob_station = st_station LEFT JOIN country ON st_country = co_country WHERE ob_element = 'TMAX' AND ob_quality IS NULL GROUP BY co_name) SELECT co_name AS g0, h AS a0, RANK() OVER (ORDER BY h DESC) AS a1 FROM g ORDER BY a1, g0
+-- sql
+WITH k AS (SELECT ob_station AS s, SUM(ob_value) AS v, COUNT(*) AS n FROM obs WHERE ob_element = 'TMAX' AND ob_quality IS NULL GROUP BY ob_station), g AS (SELECT co_name, CAST(SUM(v) AS DOUBLE) / SUM(n) / 10 AS h FROM k JOIN station ON s = st_station LEFT JOIN country ON st_country = co_country GROUP BY co_name) SELECT co_name AS g0, h AS a0, RANK() OVER (ORDER BY h DESC) AS a1 FROM g ORDER BY a1, g0
+
+## 26 | long | Months of the stations that had more than 1,500 mm of rain in the year
+-- dax
+DEFINE
+MEASURE Obs[Rain] = CALCULATE(SUM(Obs[ob_value]) / 10, Element[el_element] = "PRCP")
+MEASURE Obs[Wet stations] = COUNTROWS(FILTER(VALUES(Obs[ob_station]), CALCULATE([Rain], ALLEXCEPT(Calendar, Calendar[ca_yr])) > 1500))
+EVALUATE SUMMARIZECOLUMNS(Calendar[ca_yr], Calendar[ca_mon], TREATAS({"PRCP"}, Element[el_element]), "wet", [Wet stations]) ORDER BY Calendar[ca_yr], Calendar[ca_mon]
+-- sql
+WITH m AS (SELECT ob_station, ca_yr, ca_mon, SUM(ob_value) AS r FROM obs JOIN calendar ON ob_dt = ca_dt WHERE ob_element = 'PRCP' GROUP BY ob_station, ca_yr, ca_mon), y AS (SELECT ob_station AS s, ca_yr AS y FROM m GROUP BY ob_station, ca_yr HAVING SUM(r) > 15000) SELECT ca_yr AS g0, ca_mon AS g1, COUNT(*) AS a0 FROM m JOIN y ON ob_station = s AND ca_yr = y GROUP BY ca_yr, ca_mon ORDER BY g0, g1
+
+## 27 | long | A chosen measure: rain, high or readings, by state
+-- dax
+DEFINE
+MEASURE Obs[Rain] = CALCULATE(SUM(Obs[ob_value]) / 10, Element[el_element] = "PRCP")
+MEASURE Obs[High] = CALCULATE(AVERAGE(Obs[ob_value]) / 10, Element[el_element] = "TMAX")
+MEASURE Obs[N] = COUNTROWS(Obs)
+MEASURE Obs[Chosen] = SWITCH(SELECTEDVALUE(Choice[ch_name]), "Rain", [Rain], "High", [High], "Readings", [N])
+EVALUATE SUMMARIZECOLUMNS(State[sa_name], TREATAS({"High"}, Choice[ch_name]), "chosen", [Chosen]) ORDER BY State[sa_name]
+-- sql
+SELECT sa_name AS g0, AVG(ob_value) / 10 AS a0 FROM obs JOIN station ON ob_station = st_station LEFT JOIN state ON st_state = sa_state WHERE ob_element = 'TMAX' GROUP BY sa_name ORDER BY g0
+-- sql
+WITH g AS (SELECT ob_station AS s, SUM(ob_value) AS v, COUNT(*) AS n FROM obs WHERE ob_element = 'TMAX' GROUP BY ob_station) SELECT sa_name AS g0, CAST(SUM(v) AS DOUBLE) / SUM(n) / 10 AS a0 FROM g JOIN station ON s = st_station LEFT JOIN state ON st_state = sa_state GROUP BY sa_name ORDER BY g0
+
+## 28 | long | Average rain of a station, by country and year
+-- dax
+DEFINE
+MEASURE Obs[Rain] = CALCULATE(SUM(Obs[ob_value]) / 10, Element[el_element] = "PRCP")
+MEASURE Obs[Rain of a station] = AVERAGEX(VALUES(Obs[ob_station]), [Rain])
+EVALUATE SUMMARIZECOLUMNS(Country[co_name], Calendar[ca_yr], "rain", [Rain], "each", [Rain of a station])
+-- sql
+WITH g AS (SELECT co_name, ca_yr, ob_station, SUM(ob_value) / 10.0 AS r FROM obs JOIN station ON ob_station = st_station LEFT JOIN country ON st_country = co_country JOIN calendar ON ob_dt = ca_dt WHERE ob_element = 'PRCP' GROUP BY co_name, ca_yr, ob_station) SELECT co_name AS g0, ca_yr AS g1, SUM(r) AS a0, AVG(r) AS a1 FROM g GROUP BY co_name, ca_yr
+-- sql
+WITH g AS (SELECT ob_station AS s, ca_yr, SUM(ob_value) / 10.0 AS r FROM obs JOIN calendar ON ob_dt = ca_dt WHERE ob_element = 'PRCP' GROUP BY ob_station, ca_yr) SELECT co_name AS g0, ca_yr AS g1, SUM(r) AS a0, AVG(r) AS a1 FROM g JOIN station ON s = st_station LEFT JOIN country ON st_country = co_country GROUP BY co_name, ca_yr
+
+## 29 | long | Day and night: the gap by state and month, and its change since the month before
+-- dax
+DEFINE
+MEASURE Obs[High] = CALCULATE(AVERAGE(Obs[ob_value]) / 10, Element[el_element] = "TMAX")
+MEASURE Obs[Low] = CALCULATE(AVERAGE(Obs[ob_value]) / 10, Element[el_element] = "TMIN")
+MEASURE Obs[Gap] = VAR h = [High] VAR l = [Low] RETURN IF(NOT ISBLANK(h) && NOT ISBLANK(l), h - l)
+MEASURE Obs[Change] = VAR now = [Gap] VAR prior = CALCULATE([Gap], DATEADD(Calendar[ca_dt], -1, MONTH)) RETURN IF(NOT ISBLANK(now) && NOT ISBLANK(prior), now - prior)
+EVALUATE SUMMARIZECOLUMNS(State[sa_name], Calendar[ca_ym], "gap", [Gap], "change", [Change])
+-- sql
+WITH g AS (SELECT sa_name, ca_ym, ca_yr * 12 + ca_mon AS i, AVG(CASE WHEN ob_element = 'TMAX' THEN ob_value END) / 10 - AVG(CASE WHEN ob_element = 'TMIN' THEN ob_value END) / 10 AS gap FROM obs JOIN station ON ob_station = st_station LEFT JOIN state ON st_state = sa_state JOIN calendar ON ob_dt = ca_dt WHERE ob_element IN ('TMAX', 'TMIN') GROUP BY sa_name, ca_ym, ca_yr * 12 + ca_mon) SELECT sa_name AS g0, ca_ym AS g1, gap AS a0, CASE WHEN LAG(i) OVER (PARTITION BY sa_name ORDER BY i) = i - 1 THEN gap - LAG(gap) OVER (PARTITION BY sa_name ORDER BY i) END AS a1 FROM g WHERE gap IS NOT NULL
+-- polars
+WITH g AS (SELECT sa_name, ca_ym, ca_yr * 12 + ca_mon AS i, AVG(CASE WHEN ob_element = 'TMAX' THEN ob_value END) / 10 - AVG(CASE WHEN ob_element = 'TMIN' THEN ob_value END) / 10 AS gap FROM obs JOIN station ON ob_station = st_station LEFT JOIN state ON st_state = sa_state JOIN calendar ON ob_dt = ca_dt WHERE ob_element IN ('TMAX', 'TMIN') GROUP BY sa_name, ca_ym, ca_yr * 12 + ca_mon), v AS (SELECT CAST(sa_name AS VARCHAR) AS s, ca_ym, i, gap, COALESCE(CAST(sa_name AS VARCHAR), '-') AS k FROM g WHERE gap IS NOT NULL) SELECT v.s AS g0, v.ca_ym AS g1, v.gap AS a0, v.gap - p.gap AS a1 FROM v LEFT JOIN (SELECT k AS k2, i + 1 AS i2, gap FROM v) AS p ON v.k = p.k2 AND v.i = p.i2
+
+## 30 | long | Rain of the last thirty days, for each day of 1949
+-- dax
+DEFINE
+MEASURE Obs[Rain] = CALCULATE(SUM(Obs[ob_value]) / 10, Element[el_element] = "PRCP")
+MEASURE Obs[Thirty days] = CALCULATE([Rain], DATESINPERIOD(Calendar[ca_dt], MAX(Calendar[ca_dt]), -30, DAY))
+EVALUATE SUMMARIZECOLUMNS(Calendar[ca_dt], TREATAS({1949}, Calendar[ca_yr]), "rain", [Rain], "thirty", [Thirty days]) ORDER BY Calendar[ca_dt]
+-- sql
+WITH d AS (SELECT ob_dt, SUM(ob_value) / 10.0 AS r FROM obs WHERE ob_element = 'PRCP' AND ob_dt >= DATE '1948-12-01' GROUP BY ob_dt), w AS (SELECT ob_dt, r, SUM(r) OVER (ORDER BY ob_dt ROWS BETWEEN 29 PRECEDING AND CURRENT ROW) AS t FROM d) SELECT ob_dt AS g0, r AS a0, t AS a1 FROM w WHERE ob_dt >= DATE '1949-01-01' ORDER BY g0
+-- polars
+WITH d AS (SELECT ob_dt, CAST(SUM(ob_value) AS DOUBLE) / 10 AS r FROM obs WHERE ob_element = 'PRCP' AND ob_dt >= DATE '1948-12-01' GROUP BY ob_dt), w AS (SELECT ob_dt, r, SUM(r) OVER (ORDER BY ob_dt ROWS BETWEEN 29 PRECEDING AND CURRENT ROW) AS t FROM d) SELECT ob_dt AS g0, r AS a0, t AS a1 FROM w WHERE ob_dt >= DATE '1949-01-01' ORDER BY g0
