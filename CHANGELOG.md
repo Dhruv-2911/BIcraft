@@ -15,6 +15,10 @@ files.
 - **Power Query editor: the preview follows the formula as it is typed**, before Apply formula. A formula that does not
   parse or fails says why under the formula bar, and the last rows stay. A query that reads a connector waits for
   Apply formula, so that typing asks no database or service (G120).
+- **A `.pbix` opened again refreshes only the tables whose files changed**, as it did within one session, also after a save of
+  the report alone. Which files each table was read from is kept in your own cache folder, never in the report: File › Options ›
+  Kept on this computer, or `view.kept {kind: "refreshes"}`, says so, turns it off and removes it. After a save that
+  changes the model, every query runs once more. Databases and web sources are read each time, as before (G126).
 
 ## [0.16.1] - 2026-12-31
 
