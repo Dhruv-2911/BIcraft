@@ -132,7 +132,7 @@ what BIcraft lacks against Power BI or has not verified). Each is described in
   in the file**, and an **export to slides** as pictures or as native PowerPoint and DeckCraft
   elements.
 - Earlier, numbered when they were gaps: a **live M preview** as the formula bar is edited
-  (G120, not started), **clearer M errors** (G124, mostly done: the editor's preview still shows
+  (G120, done 2026-12-31), **clearer M errors** (G124, mostly done: the editor's preview still shows
   an error value as null) and a **cache between refreshes** (G126, mostly done: the editor's
   preview and database sources still run every time).
 
