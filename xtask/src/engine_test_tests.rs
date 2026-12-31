@@ -151,3 +151,61 @@ fn a_helper_is_found_by_each_way_to_write_its_path() {
         ["other_tests.rs", "save_tests.rs"]
     );
 }
+
+#[test]
+fn a_second_run_waits_until_the_first_one_ends() {
+    let dir = crate::tempdir::TempDir::new("engine-test");
+    let own = dir.path().join("engine-test");
+    let first = turn(&own).unwrap();
+    let (said, heard) = std::sync::mpsc::channel();
+    let second = std::thread::spawn({
+        let own = own.clone();
+        move || {
+            let turn = turn(&own);
+            said.send(()).unwrap();
+            turn.map(drop)
+        }
+    });
+    let early = heard.recv_timeout(std::time::Duration::from_millis(200));
+    assert!(early.is_err(), "the second run did not wait");
+    drop(first);
+    heard.recv_timeout(std::time::Duration::from_secs(60)).unwrap();
+    second.join().unwrap().unwrap();
+}
+
+#[test]
+fn a_run_where_nothing_ran_is_no_success() {
+    let line =
+        "test result: ok. 14 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 3.00s\n";
+    assert_eq!(counted(line), Some((14, 2)));
+    assert_eq!(counted("test save::tests::saved ... ok"), None);
+    assert!(ending(14, 2, 5).unwrap().contains("2 ignored"));
+    assert!(ending(0, 2, 5).unwrap_err().contains("nothing ran"));
+}
+
+#[test]
+fn a_file_that_changed_without_a_test_is_named() {
+    let dir = crate::tempdir::TempDir::new("engine-test");
+    let files = [
+        ("alone.rs", "fn a() {}\n"),
+        (
+            "inside.rs",
+            "#[cfg(test)]\nmod tests {\n    #[test]\n    fn a() {}\n}\n",
+        ),
+        ("beside.rs", "#[path = \"beside_more_tests.rs\"]\nmod more;\n"),
+        ("beside_more_tests.rs", SOURCE),
+        ("chart.ts", ""),
+    ];
+    let sources = engine_of(&files);
+    let mut changed: Vec<String> = sources.keys().cloned().collect();
+    for (path, source) in &sources {
+        put(&dir.path().join(path), source.as_bytes()).unwrap();
+    }
+    changed.extend(["crates/dax/src/lexer.rs", "crates/engine/src/removed.rs"].map(String::from));
+    let sources = engine_of(&files[..4]);
+    let named = untested(dir.path(), &changed, &sources);
+    assert_eq!(
+        named,
+        ["crates/engine/src/alone.rs", "crates/engine/src/chart.ts"]
+    );
+}

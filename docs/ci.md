@@ -1080,8 +1080,9 @@ compiling the others. `--changed`, or no filter, takes those of the engine's fil
 the tests in the file, in the file of its name (`save_tests.rs`), and in the files it declares by `#[path]`.
 `--list` says which tests and builds nothing.
 
-It is for the time of the work and replaces no check: it ends by saying how many tests it left out, and `cargo xtask ci`
-runs them all. The tests of `crates/engine/tests` are not among them (`cargo test -p bicraft-engine-tests`).
+It is for the time of the work and replaces no check: it ends by saying how many tests passed and how many it left out,
+and `cargo xtask ci` runs them all. When all those chosen are ignored or for another system, it says that nothing ran, and
+fails. `--changed` names each file of the engine that changed and has no unit test. The tests of `crates/engine/tests` are not among them (`cargo test -p bicraft-engine-tests`).
 
 - It keeps a copy of the workspace in `<target>/engine-test/tree`, with each `#[test]` that is not asked for replaced by
   `#[cfg(any())]`, and so the module of each file of tests that nothing kept takes a helper from. The rest is the same
@@ -1091,6 +1092,7 @@ runs them all. The tests of `crates/engine/tests` are not among them (`cargo tes
   Removing `<target>/engine-test` frees the space.
 - The engine is compiled at `opt-level = 0`, not 1 as in the gate, so a test that watches the time can differ, and in 64
   parts instead of 8, which holds less memory at once.
+- Two runs with one target folder take turns, from the copy to the end of the tests.
 - `--memory 6G` (Linux, with systemd) stops the build and the tests at that size, so that they do not take the memory
   of the rest of the machine.
 

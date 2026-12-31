@@ -11,11 +11,16 @@
 //! The copy has a build folder of its own, `<target>/engine-test/build`. In the workspace's, cargo takes the crates of
 //! one for those of the other: it ran the tests of the last build, whichever it was, and said they passed.
 //!
-//! It is for the time of the work, never the gate: it says how many tests it left out.
+//! Two runs with one target folder take turns ([`turn`]): the second would write its sources under the first's tests.
+//!
+//! It is for the time of the work, never the gate: it says how many tests it left out, and which files that changed
+//! have none.
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::fs::{File, TryLockError};
+use std::io::{BufRead, Write};
 use std::path::{Path, PathBuf};
-use std::process::Command;
+use std::process::{Command, Stdio};
 
 const USAGE: &str = "\
 usage: cargo xtask engine-test [FILTER...] [--changed] [--memory SIZE] [--list]
@@ -402,32 +407,135 @@ fn failure(status: &str, code: Option<i32>, memory: Option<&str>) -> String {
     }
 }
 
+/// The copy and its build, in the folder `own`, for this run alone until the file is closed; another run is waited for.
+fn turn(own: &Path) -> Result<File, String> {
+    let path = own.join("lock");
+    let said = |e: std::io::Error| format!("{}: {e}", path.display());
+    std::fs::create_dir_all(own).map_err(said)?;
+    let file = File::options()
+        .create(true)
+        .truncate(false)
+        .write(true)
+        .open(&path)
+        .map_err(said)?;
+    match file.try_lock() {
+        Ok(()) => {}
+        Err(TryLockError::WouldBlock) => {
+            eprintln!("engine-test: waiting for another run in {}", own.display());
+            file.lock().map_err(said)?;
+        }
+        Err(TryLockError::Error(e)) => return Err(said(e)),
+    }
+    Ok(file)
+}
+
+/// How many tests passed and how many were ignored, when `line` is the one a test binary ends by.
+fn counted(line: &str) -> Option<(u64, u64)> {
+    let counts = line.trim().strip_prefix("test result: ok. ")?;
+    let of = |what: &str| {
+        let count = counts.split(';').find_map(|c| c.trim().strip_suffix(what));
+        count.and_then(|n| n.trim().parse().ok()).unwrap_or(0)
+    };
+    Some((of(" passed"), of(" ignored")))
+}
+
+/// Runs the tests, shows what they write, and gives how many passed and how many were ignored.
+fn run(mut command: Command, memory: Option<&str>) -> Result<(u64, u64), String> {
+    let said = |e: std::io::Error| format!("engine-test: cannot run the tests: {e}");
+    let mut child = command.stdout(Stdio::piped()).spawn().map_err(said)?;
+    let (mut passed, mut ignored) = (0, 0);
+    if let Some(out) = child.stdout.take() {
+        let mut out = std::io::BufReader::new(out);
+        let mut line = Vec::new();
+        while out.read_until(b'\n', &mut line).map_err(said)? > 0 {
+            // (a closed terminal does not stop the tests)
+            let _ = std::io::stdout().write_all(&line);
+            if let Some((p, i)) = counted(&String::from_utf8_lossy(&line)) {
+                passed += p;
+                ignored += i;
+            }
+            line.clear();
+        }
+    }
+    let status = child.wait().map_err(said)?;
+    if status.success() {
+        Ok((passed, ignored))
+    } else {
+        Err(failure(&status.to_string(), status.code(), memory))
+    }
+}
+
+/// What to say once the tests ended well. That none ran is no success.
+fn ending(passed: u64, ignored: u64, left_out: usize) -> Result<String, String> {
+    if passed == 0 {
+        return Err(format!(
+            "engine-test: nothing ran: {ignored} of the tests chosen are ignored (`#[ignore]`), any other is for \
+             another system"
+        ));
+    }
+    let ignored = match ignored {
+        0 => String::new(),
+        n => format!(", {n} ignored"),
+    };
+    Ok(format!(
+        "engine-test: {passed} passed{ignored}; {left_out} tests were left out: `cargo xtask ci` runs them all"
+    ))
+}
+
+/// The files of the engine among `changed` that have no unit test: neither in them, nor in the files [`tests_of`] takes
+/// for them. One removed is not named.
+fn untested(root: &Path, changed: &[String], sources: &BTreeMap<String, String>) -> Vec<String> {
+    let tested: BTreeSet<&str> = sources
+        .iter()
+        .filter(|(_, source)| source.lines().any(|l| l.trim() == "#[test]"))
+        .filter_map(|(path, _)| stem(path))
+        .collect();
+    let has = |path: &String| {
+        let of = tests_of(root, std::slice::from_ref(path));
+        of.iter().any(|s| tested.contains(s.as_str()))
+    };
+    changed
+        .iter()
+        .filter(|path| path.starts_with(ENGINE) && root.join(path).is_file() && !has(path))
+        .cloned()
+        .collect()
+}
+
 pub fn cmd(args: &[String]) -> Result<(), String> {
     let o = options(args)?;
     if o.memory.is_some() && !cfg!(target_os = "linux") {
         return Err("engine-test: --memory needs Linux, with systemd".into());
     }
     let root = crate::root();
-    let mut wanted = Wanted {
-        filters: o.filters,
-        ..Wanted::default()
-    };
-    if o.changed {
-        let changed = crate::first::changed_files(None)
-            .ok_or("engine-test: git does not say what changed since main; name the tests")?;
-        wanted.files = tests_of(&root, &changed);
-    }
-    let files = sources(&root)?;
     let metadata = crate::metadata()?;
     let target = metadata["target_directory"]
         .as_str()
         .map(PathBuf::from)
         .ok_or("cargo metadata: no target_directory")?;
     let own = target.join("engine-test");
-    let tree = own.join("tree");
+    // held until the tests end; the sources are read once it is this run's turn
+    let _turn = if o.list { None } else { Some(turn(&own)?) };
 
-    // what is asked for is known before anything is written
-    let chosen = choose(&engine(&root, &files)?, &wanted);
+    let mut wanted = Wanted {
+        filters: o.filters,
+        ..Wanted::default()
+    };
+    let changed = if o.changed {
+        crate::first::changed_files(None)
+            .ok_or("engine-test: git does not say what changed since main; name the tests")?
+    } else {
+        Vec::new()
+    };
+    wanted.files = tests_of(&root, &changed);
+    let files = sources(&root)?;
+    let engine = engine(&root, &files)?;
+    let untested: String = untested(&root, &changed, &engine)
+        .iter()
+        .map(|f| format!("engine-test: changed, without a unit test: {f}\n"))
+        .collect();
+    print!("{untested}");
+
+    let chosen = choose(&engine, &wanted);
     let (kept, left_out) = (&chosen.kept, chosen.left_out);
     if kept.is_empty() {
         return Err(format!(
@@ -447,7 +555,7 @@ pub fn cmd(args: &[String]) -> Result<(), String> {
         }
     }
     println!(
-        "engine-test: {} of the engine's {} unit tests, in {} file(s); those for another system do not run here",
+        "engine-test: {} of the engine's {} unit tests, in {} file(s)",
         kept.len(),
         kept.len() + left_out,
         of.len()
@@ -455,16 +563,13 @@ pub fn cmd(args: &[String]) -> Result<(), String> {
     if o.list {
         return Ok(());
     }
+    let tree = own.join("tree");
     write(&root, &tree, &files, &chosen)?;
-    let status = command(&tree, &own.join("build"), o.memory.as_deref())
-        .status()
-        .map_err(|e| format!("engine-test: cannot start the build: {e}"))?;
-    if !status.success() {
-        return Err(failure(&status.to_string(), status.code(), o.memory.as_deref()));
-    }
-    println!(
-        "engine-test: what ran passed, and {left_out} tests were left out: `cargo xtask ci` runs them all"
-    );
+    let command = command(&tree, &own.join("build"), o.memory.as_deref());
+    let (passed, ignored) = run(command, o.memory.as_deref())?;
+    // (said again: the build has written much since)
+    print!("{untested}");
+    println!("{}", ending(passed, ignored, left_out)?);
     Ok(())
 }
 
