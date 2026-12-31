@@ -2,6 +2,8 @@
 
 Moved from `ROADMAP.md` on 2026-11-25 (relative links adjusted to this folder). New entries go at the top, newest first. The live
 roadmap is [ROADMAP.md](../../ROADMAP.md).
+- 2026-12-31: **a few of the engine's unit tests run without building the others**: `cargo xtask engine-test FILTER...`, or `--changed` (issue #65). It builds a copy of the workspace without the tests nobody asked for, says how many it left out, and replaces no check of the gate.
+  On a laptop of 15 GB where the whole test binary did not build, three selections took 79 to 89 s and 5 GB, once the dependencies were built ([ci.md](../ci.md#a-few-of-the-engines-tests)). Code: `xtask/src/engine_test.rs`.
 - 2026-12-31: **the Power Query preview follows the formula as it is typed** (G120 done, in [own-ideas.md](../own-ideas.md)). 400 ms after the last change the preview shows the first rows of the typed formula, before Apply formula; the query itself does not change.
   A formula that does not parse or fails says why under the bar, and the last rows stay. A query that reads a connector is not run as it is typed. Code: `crates/ui/src/pq_live.rs`; tests: `pq_live_ui_tests.rs`.
 - 2026-12-31: **0.16.1 is published from this tree** (its tag `v0.16.1`). The window's speed beside 0.16.0, five runs of each in turn on one GitHub machine over a report of 100,000 rows: a wheel turn, a drag of the thumb and the End key are drawn in a half to a fifth of the time; no measure that a person would notice is slower.

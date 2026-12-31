@@ -22,6 +22,7 @@ mod dist;
 mod doc_commands;
 mod docs_check;
 mod engine_bench;
+mod engine_test;
 mod engine_unseen;
 mod engine_variants;
 mod fake_serve;
@@ -137,6 +138,10 @@ commands:
                   the ranges part and the medians are 10 % apart (docs/ui-perf.md); --clean
                   removes those builds
   test            cargo test --workspace
+  engine-test [FILTER...] [--changed] [--memory SIZE] [--list]
+                  a few of the engine's unit tests without building the others, for the time of the
+                  work: those whose file or name holds FILTER, or those of the engine's files that
+                  git says changed; says how many it left out (docs/ci.md)
   webui [--out DIR] [--wasm-opt]
                   the browser app bundle (apps/bicraft-web for wasm32 + wasm-bindgen; docs/webui.md)
   webui check     cargo check of the browser app for wasm32 (skipped without the target)
@@ -258,6 +263,7 @@ fn main() -> ExitCode {
         Some("work-counts") => work_counts::cmd(args.get(1..).unwrap_or(&[])),
         Some("heavy") => ci::cmd_heavy(args.get(1..).unwrap_or(&[])),
         Some("engine-bench") => engine_bench::cmd(args.get(1..).unwrap_or(&[])),
+        Some("engine-test") => engine_test::cmd(args.get(1..).unwrap_or(&[])),
         Some("concurrency-bench") => conc_bench::cmd(args.get(1..).unwrap_or(&[])),
         Some("corpus") => corpus::cmd(args.get(1..).unwrap_or(&[])),
         Some("csv-bench") => csv_bench::cmd(args.get(1..).unwrap_or(&[])),
