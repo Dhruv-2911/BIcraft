@@ -1,0 +1,61 @@
+# A report of one page: the flights that left New York in 2013 (0.3 million). Eight visuals, one slicer: the month.
+# {fact} is the table of flights; {where} and {and} are the slicer's condition, nothing before a click.
+fact: flights
+slicer: the month
+click: July | TREATAS({7}, Calendar[ca_mon]) | fl_dt >= DATE '2013-07-01' AND fl_dt < DATE '2013-08-01'
+click: January | TREATAS({1}, Calendar[ca_mon]) | fl_dt >= DATE '2013-01-01' AND fl_dt < DATE '2013-02-01'
+click: December | TREATAS({12}, Calendar[ca_mon]) | fl_dt >= DATE '2013-12-01' AND fl_dt < DATE '2014-01-01'
+
+## Cards: flights, cancelled, average delay at departure
+-- dax
+EVALUATE SUMMARIZECOLUMNS({filter,}"flights", COUNTROWS(Flights), "cancelled", COUNTBLANK(Flights[fl_dep_time]), "delay", AVERAGE(Flights[fl_dep_delay]))
+-- sql
+SELECT COUNT(*) AS a0, COUNT(*) - COUNT(fl_dep_time) AS a1, AVG(fl_dep_delay) AS a2 FROM {fact}{where}
+
+## Bars: flights by airline
+-- dax
+EVALUATE SUMMARIZECOLUMNS(Airlines[al_name], {filter,}"n", COUNTROWS(Flights)) ORDER BY [n] DESC
+-- sql
+SELECT al_name AS g0, COUNT(*) AS a0 FROM {fact} JOIN airlines ON fl_carrier = al_carrier{where} GROUP BY al_name ORDER BY a0 DESC
+-- sql
+WITH g AS (SELECT fl_carrier AS k, COUNT(*) AS n FROM {fact}{where} GROUP BY fl_carrier) SELECT al_name AS g0, SUM(n) AS a0 FROM g JOIN airlines ON k = al_carrier GROUP BY al_name ORDER BY a0 DESC
+
+## Line: flights and average delay on arrival, day by day
+-- dax
+EVALUATE SUMMARIZECOLUMNS(Calendar[ca_dt], {filter,}"n", COUNTROWS(Flights), "delay", AVERAGE(Flights[fl_arr_delay])) ORDER BY Calendar[ca_dt]
+-- sql
+SELECT fl_dt AS g0, COUNT(*) AS a0, AVG(fl_arr_delay) AS a1 FROM {fact}{where} GROUP BY fl_dt ORDER BY g0
+
+## Matrix with its totals: flights by airline and airport of departure
+-- dax
+EVALUATE SUMMARIZECOLUMNS(ROLLUPADDISSUBTOTAL(Airlines[al_name], "s0"), ROLLUPADDISSUBTOTAL(Flights[fl_origin], "s1"), {filter,}"n", COUNTROWS(Flights))
+-- sql
+SELECT al_name AS g0, fl_origin AS g1, GROUPING(al_name) AS s0, GROUPING(fl_origin) AS s1, COUNT(*) AS a0 FROM {fact} JOIN airlines ON fl_carrier = al_carrier{where} GROUP BY CUBE (al_name, fl_origin)
+-- sql
+WITH k AS (SELECT fl_carrier AS c, fl_origin AS o, COUNT(*) AS n FROM {fact}{where} GROUP BY fl_carrier, fl_origin), g AS (SELECT CAST(al_name AS VARCHAR) AS a, CAST(o AS VARCHAR) AS o, n FROM k JOIN airlines ON c = al_carrier) SELECT a AS g0, o AS g1, 0 AS s0, 0 AS s1, n AS a0 FROM g UNION ALL SELECT a AS g0, CAST(NULL AS VARCHAR) AS g1, 0 AS s0, 1 AS s1, SUM(n) AS a0 FROM g GROUP BY a UNION ALL SELECT CAST(NULL AS VARCHAR) AS g0, o AS g1, 1 AS s0, 0 AS s1, SUM(n) AS a0 FROM g GROUP BY o UNION ALL SELECT CAST(NULL AS VARCHAR) AS g0, CAST(NULL AS VARCHAR) AS g1, 1 AS s0, 1 AS s1, SUM(n) AS a0 FROM g
+
+## Bars: the 10 destinations with the most flights
+-- dax
+EVALUATE TOPN(10, SUMMARIZECOLUMNS(Flights[fl_dest], {filter,}"n", COUNTROWS(Flights)), [n], DESC, Flights[fl_dest], ASC) ORDER BY [n] DESC, Flights[fl_dest]
+-- sql
+SELECT fl_dest AS g0, COUNT(*) AS a0 FROM {fact}{where} GROUP BY fl_dest ORDER BY a0 DESC, g0 LIMIT 10
+-- polars
+SELECT CAST(d AS VARCHAR) AS g0, a0 FROM (SELECT fl_dest AS d, COUNT(*) AS a0 FROM {fact}{where} GROUP BY fl_dest) AS t ORDER BY a0 DESC, g0 LIMIT 10
+
+## Columns: flights and cancelled by hour of the day
+-- dax
+EVALUATE SUMMARIZECOLUMNS(Flights[fl_hour], {filter,}"n", COUNTROWS(Flights), "cancelled", COUNTBLANK(Flights[fl_dep_time])) ORDER BY Flights[fl_hour]
+-- sql
+SELECT fl_hour AS g0, COUNT(*) AS a0, NULLIF(COUNT(*) - COUNT(fl_dep_time), 0) AS a1 FROM {fact}{where} GROUP BY fl_hour ORDER BY g0
+
+## Table: by airport of departure, planes used, miles flown, share of flights more than 15 minutes late
+-- dax
+EVALUATE SUMMARIZECOLUMNS(Flights[fl_origin], {filter,}"planes", DISTINCTCOUNTNOBLANK(Flights[fl_tailnum]), "miles", SUM(Flights[fl_distance]), "late", DIVIDE(CALCULATE(COUNTROWS(Flights), Flights[fl_dep_delay] > 15), COUNTROWS(Flights)))
+-- sql
+SELECT fl_origin AS g0, COUNT(DISTINCT fl_tailnum) AS a0, SUM(fl_distance) AS a1, CAST(SUM(CASE WHEN fl_dep_delay > 15 THEN 1 ELSE 0 END) AS DOUBLE) / COUNT(*) AS a2 FROM {fact}{where} GROUP BY fl_origin
+
+## List: the 100 longest delays
+-- dax
+EVALUATE TOPN(100, SELECTCOLUMNS(CALCULATETABLE(Flights{,filter}), "day", Flights[fl_dt], "carrier", Flights[fl_carrier], "flight", Flights[fl_flight], "origin", Flights[fl_origin], "delay", Flights[fl_dep_delay]), [delay], DESC, [day], ASC, [flight], ASC, [carrier], ASC, [origin], ASC)
+-- sql
+SELECT fl_dt AS g0, fl_carrier AS g1, fl_flight AS g2, fl_origin AS g3, fl_dep_delay AS a0 FROM {fact}{where} ORDER BY a0 DESC NULLS LAST, g0, g2, g1, g3 LIMIT 100

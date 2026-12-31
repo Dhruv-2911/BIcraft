@@ -52,6 +52,8 @@ const SCRIPT_EXTS: &[&str] = &[
 const SCRIPT_PLACES: &[(&str, &[&str])] = &[
     ("oracles/", &[]),
     ("packaging/", &["ps1", "sh"]),
+    // how the three other engines of the published comparison are asked (docs/comparison/README.md)
+    ("docs/comparison/run/", &["py"]),
     ("crates/engine/src/bvis/", &["ts", "css"]),
     ("crates/engine/src/chart_pack/", &["ts", "css"]),
     ("crates/engine/src/spec_visual/", &["ts", "css"]),

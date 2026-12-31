@@ -1,0 +1,63 @@
+# A report of one page: the photographs that the Landsat satellites took of the Earth (9.6 million). Eight visuals, one slicer: the year.
+# A cloud cover of -1 means that nobody measured it.
+fact: scenes
+slicer: the year
+click: 2020 | TREATAS({2020}, Calendar[ca_yr]) | sc_dt >= DATE '2020-01-01' AND sc_dt < DATE '2021-01-01'
+click: 2014 | TREATAS({2014}, Calendar[ca_yr]) | sc_dt >= DATE '2014-01-01' AND sc_dt < DATE '2015-01-01'
+click: 2001 | TREATAS({2001}, Calendar[ca_yr]) | sc_dt >= DATE '2001-01-01' AND sc_dt < DATE '2002-01-01'
+
+## Cards: photographs, their size, places seen
+-- dax
+EVALUATE SUMMARIZECOLUMNS({filter,}"n", COUNTROWS(Scenes), "bytes", SUM(Scenes[sc_bytes]), "places", DISTINCTCOUNT(Scenes[sc_frame]))
+-- sql
+SELECT COUNT(*) AS a0, SUM(sc_bytes) AS a1, COUNT(DISTINCT sc_frame) AS a2 FROM {fact}{where}
+
+## Line: photographs month by month
+-- dax
+EVALUATE SUMMARIZECOLUMNS(Calendar[ca_ym], {filter,}"n", COUNTROWS(Scenes)) ORDER BY Calendar[ca_ym]
+-- sql
+SELECT ca_ym AS g0, COUNT(*) AS a0 FROM {fact} JOIN calendar ON sc_dt = ca_dt{where} GROUP BY ca_ym ORDER BY g0
+-- sql
+WITH g AS (SELECT sc_dt AS d, COUNT(*) AS n FROM {fact}{where} GROUP BY sc_dt) SELECT ca_ym AS g0, SUM(n) AS a0 FROM g JOIN calendar ON d = ca_dt GROUP BY ca_ym ORDER BY g0
+
+## Columns: photographs by month of the year and satellite
+-- dax
+EVALUATE SUMMARIZECOLUMNS(Calendar[ca_mon], Craft[cr_craft], {filter,}"n", COUNTROWS(Scenes)) ORDER BY Calendar[ca_mon], Craft[cr_craft]
+-- sql
+SELECT ca_mon AS g0, sc_craft AS g1, COUNT(*) AS a0 FROM {fact} JOIN calendar ON sc_dt = ca_dt{where} GROUP BY ca_mon, sc_craft ORDER BY g0, g1
+-- sql
+WITH g AS (SELECT sc_dt AS d, sc_craft, COUNT(*) AS n FROM {fact}{where} GROUP BY sc_dt, sc_craft) SELECT ca_mon AS g0, sc_craft AS g1, SUM(n) AS a0 FROM g JOIN calendar ON d = ca_dt GROUP BY ca_mon, sc_craft ORDER BY g0, g1
+
+## Matrix with its totals: size by satellite and category of quality
+-- dax
+EVALUATE SUMMARIZECOLUMNS(ROLLUPADDISSUBTOTAL(Craft[cr_craft], "s0"), ROLLUPADDISSUBTOTAL(Scenes[sc_category], "s1"), {filter,}"bytes", SUM(Scenes[sc_bytes]))
+-- sql
+SELECT sc_craft AS g0, sc_category AS g1, GROUPING(sc_craft) AS s0, GROUPING(sc_category) AS s1, SUM(sc_bytes) AS a0 FROM {fact}{where} GROUP BY CUBE (sc_craft, sc_category)
+-- sql
+WITH g AS (SELECT CAST(sc_craft AS VARCHAR) AS c, CAST(sc_category AS VARCHAR) AS q, n FROM (SELECT sc_craft, sc_category, SUM(sc_bytes) AS n FROM {fact}{where} GROUP BY sc_craft, sc_category) AS t) SELECT c AS g0, q AS g1, 0 AS s0, 0 AS s1, n AS a0 FROM g UNION ALL SELECT c AS g0, CAST(NULL AS VARCHAR) AS g1, 0 AS s0, 1 AS s1, SUM(n) AS a0 FROM g GROUP BY c UNION ALL SELECT CAST(NULL AS VARCHAR) AS g0, q AS g1, 1 AS s0, 0 AS s1, SUM(n) AS a0 FROM g GROUP BY q UNION ALL SELECT CAST(NULL AS VARCHAR) AS g0, CAST(NULL AS VARCHAR) AS g1, 1 AS s0, 1 AS s1, SUM(n) AS a0 FROM g
+
+## Bars: the 10 places photographed the most
+-- dax
+EVALUATE TOPN(10, SUMMARIZECOLUMNS(Scenes[sc_frame], {filter,}"n", COUNTROWS(Scenes)), [n], DESC, Scenes[sc_frame], ASC) ORDER BY [n] DESC, Scenes[sc_frame]
+-- sql
+SELECT sc_frame AS g0, COUNT(*) AS a0 FROM {fact}{where} GROUP BY sc_frame ORDER BY a0 DESC, g0 LIMIT 10
+
+## Table: by camera, photographs, places seen, average cloud where it was measured
+-- dax
+EVALUATE SUMMARIZECOLUMNS(Scenes[sc_sensor], {filter,}"n", COUNTROWS(Scenes), "places", DISTINCTCOUNT(Scenes[sc_frame]), "cloud", CALCULATE(AVERAGE(Scenes[sc_cloud]), Scenes[sc_cloud] >= 0))
+-- sql
+SELECT sc_sensor AS g0, COUNT(*) AS a0, COUNT(DISTINCT sc_frame) AS a1, AVG(CASE WHEN sc_cloud >= 0 THEN sc_cloud END) AS a2 FROM {fact}{where} GROUP BY sc_sensor
+
+## Columns: share of the photographs with less than 10 % of cloud, by month of the year
+-- dax
+EVALUATE SUMMARIZECOLUMNS(Calendar[ca_mon], {filter,}"clear", DIVIDE(CALCULATE(COUNTROWS(Scenes), Scenes[sc_cloud] >= 0 && Scenes[sc_cloud] < 10), COUNTROWS(Scenes))) ORDER BY Calendar[ca_mon]
+-- sql
+SELECT ca_mon AS g0, CAST(SUM(CASE WHEN sc_cloud >= 0 AND sc_cloud < 10 THEN 1 ELSE 0 END) AS DOUBLE) / COUNT(*) AS a0 FROM {fact} JOIN calendar ON sc_dt = ca_dt{where} GROUP BY ca_mon ORDER BY g0
+-- sql
+WITH g AS (SELECT sc_dt AS d, SUM(CASE WHEN sc_cloud >= 0 AND sc_cloud < 10 THEN 1 ELSE 0 END) AS c, COUNT(*) AS n FROM {fact}{where} GROUP BY sc_dt) SELECT ca_mon AS g0, CAST(SUM(c) AS DOUBLE) / SUM(n) AS a0 FROM g JOIN calendar ON d = ca_dt GROUP BY ca_mon ORDER BY g0
+
+## List: the 100 largest photographs
+-- dax
+EVALUATE TOPN(100, SELECTCOLUMNS(CALCULATETABLE(Scenes{,filter}), "scene", Scenes[sc_scene], "day", Scenes[sc_dt], "craft", Scenes[sc_craft], "level", Scenes[sc_level], "cloud", Scenes[sc_cloud], "bytes", Scenes[sc_bytes]), [bytes], DESC, [scene], ASC, [level], ASC)
+-- sql
+SELECT sc_scene AS g0, sc_dt AS g1, sc_craft AS g2, sc_level AS g3, sc_cloud AS a0, sc_bytes AS a1 FROM {fact}{where} ORDER BY a1 DESC NULLS LAST, g0, g3 LIMIT 100
