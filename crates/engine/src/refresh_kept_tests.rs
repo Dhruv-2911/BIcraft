@@ -188,6 +188,27 @@ fn nothing_is_kept_when_the_user_says_so() {
     assert_eq!(at.record(), None);
 }
 
+/// A record removed stays so when the session that knew it saves the report alone.
+#[test]
+fn a_save_does_not_write_again_a_record_the_user_removed() {
+    for how in [json!({"forget": true}), json!({"keep": false})] {
+        let at = Place::new();
+        let mut s = at.open();
+        // a refresh that reads the file again, so that the session itself knows what the table was read from
+        at.rows("Id\n1\n2\n3\n");
+        assert!(!reused(&mut s, json!({})));
+        assert!(at.record().is_some());
+        let mut p = how.clone();
+        p["kind"] = json!("refreshes");
+        run(&mut s, "view.kept", p);
+        run(&mut s, "view.kept", json!({"kind": "refreshes", "keep": true}));
+        assert_eq!(at.record(), None, "{how}");
+        run(&mut s, "page.add", json!({"display_name": "Notes"}));
+        assert_eq!(run(&mut s, "file.save", json!({}))["report_saved"], true);
+        assert_eq!(at.record(), None, "{how}");
+    }
+}
+
 /// The record says which files, and nothing of what is in them or of the queries.
 #[test]
 fn a_record_holds_paths_and_no_content() {

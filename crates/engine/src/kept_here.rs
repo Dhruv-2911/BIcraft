@@ -640,12 +640,14 @@ impl Session {
     }
 
     /// Forgets what is kept of `kind`, in this session and on the disk.
-    pub(crate) fn forget_kept(&self, kind: Kind) -> (Option<PathBuf>, Size) {
+    pub(crate) fn forget_kept(&mut self, kind: Kind) -> (Option<PathBuf>, Size) {
         // what is being written now goes too
         match kind {
             Kind::Tables => self.kept_tables.finish(),
             Kind::LastState => self.last_state.forget(),
-            Kind::Aggregations | Kind::CheckedFiles | Kind::Refreshes => {}
+            // (the next save would write it again)
+            Kind::Refreshes => self.refresh_reuse = None,
+            Kind::Aggregations | Kind::CheckedFiles => {}
         }
         self.kept_home().clear(kind)
     }
