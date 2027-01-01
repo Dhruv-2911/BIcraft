@@ -256,6 +256,7 @@ In what follows the figures are the same; each time is BIcraft's own, before and
 
 ### Fixed
 
+- **On Linux**, zbus (the library that speaks to the desktop, and to screen readers through AccessKit) is at 5.19.3, which corrects RUSTSEC-2026-0752, published on 2027-01-01: such a service could stop answering. We have not seen it happen in BIcraft.
 - **A selection that can no longer be seen is said.** A point selected in a chart went on filtering the page after a filter had taken its category away: the other visuals were blank, and nothing said why. A line over the report names the point and clears it (G618).
 - **What stops you is said in your language** in more places: undo and redo beside another editor, relationships, properties, locked filters. A failure of a source starts with "the source could not be read", and a server that refuses a page's address says which `--allow-origin` to add (G542, G678, G618).
 - **Colours can be changed from the keyboard**, and a screen reader names every part of the picker; the two Cancel buttons of the Power Query editor are told apart, and a greyed query says why (G1119).
