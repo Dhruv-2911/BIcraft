@@ -2416,10 +2416,10 @@ fn a_click_leaves_the_largest_item_of_a_source_as_it_was() {
     }
 }
 
-/// The same filter by a measure of another table than the one that relates the columns lists the combinations of the
+/// A filter by a measure of another table than the one that relates the columns lists the combinations of the
 /// latter: the source grouped the stock, which had none of them (G1077).
 #[test]
-fn a_filter_a_blank_passes_lists_the_combinations_of_the_table_that_relates_them() {
+fn a_filter_on_another_table_lists_the_combinations_of_the_table_that_relates_them() {
     let fake = Server::fake();
     let mut d = few_sales();
     let level = [
@@ -2428,10 +2428,20 @@ fn a_filter_a_blank_passes_lists_the_combinations_of_the_table_that_relates_them
         ("Level", CellValue::Int(5)),
     ];
     d.row("Stock", &level);
-    let filter = json!({"field": "[Held]", "op": "<", "value": 1});
-    let mut p = over(&fake, &d.0);
-    let rows = table_rows(&mut p, &["Prod[Name]", "Cal[Year]"], &[("visual.filter", filter)]).0;
-    assert_eq!(rows, json!([["a", 2020]]));
+    // (a stock beside no sale: the combination is not one of the sales)
+    let level = [
+        ("Prod", CellValue::Int(1)),
+        ("Date", CellValue::DateTime(44_562.0)),
+        ("Level", CellValue::Int(9)),
+    ];
+    d.row("Stock", &level);
+    // a filter that a blank passes, and one that it does not
+    for (op, value, rows) in [("<", 1, json!([["a", 2020]])), (">=", 5, json!([["b", 2022]]))] {
+        let filter = json!({"field": "[Held]", "op": op, "value": value});
+        let mut p = over(&fake, &d.0);
+        let got = table_rows(&mut p, &["Prod[Name]", "Cal[Year]"], &[("visual.filter", filter)]).0;
+        assert_eq!(got, rows, "{op} {value}");
+    }
 }
 
 /// The title of a visual takes its colour from an aggregation that nothing else of it reads: over a source that

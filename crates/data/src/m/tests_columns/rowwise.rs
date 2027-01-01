@@ -351,3 +351,29 @@ fn rows_looked_up_by_a_value_are_not_gone_through() {
         );
     }
 }
+
+/// A function of a merge's cell that the workers call (a number no double holds is not compiled) is given its table:
+/// an error stays one, a value is that of the rows matched.
+#[test]
+fn a_function_of_a_merged_cell_is_given_its_table() {
+    for f in [
+        "_ + 123456789012345678",
+        "_ + (not (123456789012345678 = _))",
+        "try _ + 123456789012345678 otherwise \"none\"",
+        "List.Sum(_[v]) + 123456789012345678",
+        "{Table.RowCount(_), 123456789012345678}{0}",
+    ] {
+        for kind in 0..8 {
+            let query = format!(
+                "let L = Table.FromColumns({{List.Transform({{1..90}}, each Number.Mod(_, 7))}}, {{\"k\"}}), \
+                 R = #table({{\"k\", \"v\"}}, {{{{1, 10}}, {{2, 20}}, {{2, 5}}, {{9, 1}}}}), \
+                 J = Table.NestedJoin(L, {{\"k\"}}, R, {{\"k\"}}, \"n\", {kind}) in \
+                 Table.TransformColumns(J, {{{{\"n\", each {f}}}}})"
+            );
+            assert!(
+                same_but_steps(&query, &culture("en-US")).starts_with("table"),
+                "{query}"
+            );
+        }
+    }
+}

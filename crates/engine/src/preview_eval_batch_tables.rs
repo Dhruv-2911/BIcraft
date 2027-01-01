@@ -1163,15 +1163,16 @@ impl Run<'_, '_, '_> {
         let needs = self.outer(own, |r, n| {
             tests.iter().for_each(|x| r.needs_x(x, &HashSet::new(), n));
         });
-        // (rows between limits of the row that asks: these alone are paired with it)
+        // (rows between limits of the row that asks: these alone are paired with it; what it compares with is read under its own
+        // filters, not among the rows that the conditions before keep)
         if !needs.none()
             && !needs.shown
-            && g.n > 1
-            && let Some((b, rest)) = self.within_limits(&t, own, tests, &g)?
+            && f.n > 1
+            && let Some((b, rest)) = self.within_limits(&t, own, tests, f)?
         {
-            let (joined, _) = self.written_out(&b, &g)?;
-            let opened = self.opened(joined, own, &g, &Needs::default())?;
-            return self.judged_in(opened, own, rest, &g);
+            let (joined, _) = self.written_out(&b, f)?;
+            let opened = self.opened(joined, own, f, &Needs::default())?;
+            return self.judged_in(opened, own, rest, f);
         }
         let mut left: Vec<&X> = tests.iter().collect();
         let (inner, t) = if needs.none() || needs.shown {

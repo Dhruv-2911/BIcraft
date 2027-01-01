@@ -14,6 +14,7 @@ files.
 
 ### Fixed: figures that were wrong, or shown without a warning
 
+- **A column of merged tables changed by a formula** in Power Query (`Table.TransformColumns` with a function of one's own) could give the formula a blank in place of the table, in the forms that are not compiled (G1044).
 - **The first load of a table says what it left blank**, as a refresh does, and both name a column where `1,5` was read as 15, whichever row it is in. A refresh that empties a table says so, with the rows it had (G632, G530, G518).
 - **Importing a CSV text or file** reads the encoding and the culture it was written in instead of refusing or taking 5 January for 1 May: the model's culture when it reads as many columns. A column that `NA` or `-` turned into text is told (G632, G530).
 - **A text file that starts with `sep=;`** lost its columns past the second, and columns lined up with spaces were cut at their decimal commas (G530). Empty lines, which are rows of blanks, and dates of the solar or lunar calendars, read as those of the year 1404, are told.

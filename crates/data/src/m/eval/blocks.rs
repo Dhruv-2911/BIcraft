@@ -1478,22 +1478,19 @@ impl<'a> Worker<'a> {
             return Err(Slow);
         }
         let value = |v: &Option<View<'_>>| v.and_then(|v| v.cell(row)).map_or(Value::Null, |c| c.value());
-        let arg = match &of.names {
-            None => of.views.first().map_or(Value::Null, value),
-            Some(names) => {
-                let mut values: Vec<Value> = of.views.iter().map(value).collect();
-                for (place, (i, right, hits)) in of.joined.iter().enumerate() {
-                    if self.tables.len() <= place {
-                        self.tables.push(right.value());
-                    }
-                    let (Some(Value::Table(right)), Some(v)) = (self.tables.get(place), values.get_mut(*i))
-                    else {
-                        return Err(Slow);
-                    };
-                    *v = Value::table(rows_of(right, hits.of(row)));
-                }
-                self.record(names, values)
+        let mut values: Vec<Value> = of.views.iter().map(value).collect();
+        for (place, (i, right, hits)) in of.joined.iter().enumerate() {
+            if self.tables.len() <= place {
+                self.tables.push(right.value());
             }
+            let (Some(Value::Table(right)), Some(v)) = (self.tables.get(place), values.get_mut(*i)) else {
+                return Err(Slow);
+            };
+            *v = Value::table(rows_of(right, hits.of(row)));
+        }
+        let arg = match &of.names {
+            None => values.pop().ok_or(Slow)?,
+            Some(names) => self.record(names, values),
         };
         self.carried(f, vec![arg])
     }
