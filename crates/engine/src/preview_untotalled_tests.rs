@@ -1,4 +1,4 @@
-//! A total that could not be computed is not the sum of the rows (docs/drawing-limits.md "What was cut short"): what a
+//! A total that could not be computed is not the sum of the rows (docs/dev/drawing-limits.md "What was cut short"): what a
 //! table or a matrix writes when the time or the memory ends at each of its questions, or in the middle of one, is
 //! what it writes when nothing ends, or that it was not computed. And the totals of a visual filtered by a measure.
 
@@ -135,7 +135,9 @@ fn a_total_that_could_not_be_computed_is_never_another_figure() {
             false => kept += 1,
         }
     };
-    for v in &all {
+    // (a matrix asks for its cells and its levels in one question, or for each level by itself)
+    for (v, alone) in all.iter().flat_map(|v| [(v, false), (v, true)]) {
+        general::level_values::set_levels_alone(alone);
         let whole = asked(&s, v);
         assert_eq!(whole["status"], "ok", "{whole}");
         let (texts, _) = drawn(&snap, v, &whole);
@@ -159,6 +161,7 @@ fn a_total_that_could_not_be_computed_is_never_another_figure() {
             check(v, &whole, (&texts, format!("look {n}")), &got);
         }
     }
+    general::level_values::set_levels_alone(false);
     assert!(
         wrong.is_empty(),
         "{} invented:\n{}",
@@ -278,6 +281,106 @@ fn a_visual_filtered_by_a_measure_has_the_totals_of_the_groups_it_shows() {
         let one = format!("CALCULATE([Average], Product[Category] = \"{c}\")");
         let want = dax(&mut s, &one);
         assert!(close(&r[2], want), "{c} {want}: {r}");
+    }
+}
+
+/// The rows of a visual filtered by a measure are the groups this keeps, whatever else the visual shows: beside a measure that goes
+/// back to what is selected, or that has a value without a sale, the other pairs of a day and a land came back (G1328).
+#[test]
+fn a_group_that_a_measure_filter_leaves_out_stays_out_beside_any_measure() {
+    let mut s = Session::new();
+    run(&mut s, "model.new", json!({"name": "Pairs"}));
+    run(&mut s, "report.new", json!({"pages": ["Main"]}));
+    let table = |name: &str, csv: &str| json!({"name": name, "csv": csv});
+    let sales = "Day,Land,Shop,Amount\n1,DE,a,27\n1,IT,a,33\n2,FR,b,20\n2,IT,b,14\n3,FR,a,19\n3,DE,b,7\n3,IT,a,17\n4,DE,a,39\n";
+    run(
+        &mut s,
+        "table.import",
+        table("Cal", "Day,Half\n1,1\n2,1\n3,2\n4,2\n5,2\n"),
+    );
+    run(&mut s, "table.import", table("Lands", "Land\nDE\nES\nFR\nIT\n"));
+    run(&mut s, "table.import", table("Sales", sales));
+    for (from, to) in [("Sales[Day]", "Cal[Day]"), ("Sales[Land]", "Lands[Land]")] {
+        run(&mut s, "relationship.add", json!({"from": from, "to": to}));
+    }
+    let of_days = "FILTER(ALLSELECTED(Cal), Cal[Day] <= MAX(Cal[Day]))";
+    let measures = [
+        ("Total", "SUM(Sales[Amount])".to_string()),
+        ("Running", format!("CALCULATE([Total], {of_days})")),
+        (
+            "Share",
+            "DIVIDE([Total], CALCULATE([Total], ALLSELECTED()))".into(),
+        ),
+        ("Selected", "CALCULATE([Total], ALLSELECTED())".into()),
+        ("Rank", "RANKX(ALLSELECTED(Cal[Day]), [Total])".into()),
+        (
+            "First",
+            "IF(MIN(Cal[Day]) = CALCULATE(MIN(Cal[Day]), ALLSELECTED(Cal)), 1)".into(),
+        ),
+        ("One", "1".into()),
+    ];
+    for (name, expression) in &measures {
+        run(
+            &mut s,
+            "measure.add",
+            json!({"table": "Sales", "name": name, "expression": expression}),
+        );
+    }
+    let shapes = [
+        ("tableEx", ["Values", "Values", "Values"]),
+        ("lineChart", ["Category", "Series", "Y"]),
+        ("pivotTable", ["Rows", "Rows", "Values"]),
+    ];
+    let pairs = |d: &Value| -> Vec<(Value, Value)> {
+        let rows = d["rows"].as_array().unwrap_or_else(|| panic!("{d}"));
+        let mut of: Vec<_> = rows.iter().map(|r| (r[0].clone(), r[1].clone())).collect();
+        of.sort_by_key(|p| format!("{p:?}"));
+        of
+    };
+    let want = [(1, "DE"), (1, "IT"), (2, "FR"), (4, "DE")].map(|(d, l)| (json!(d), json!(l)));
+    for (kind, roles) in shapes {
+        for (name, _) in &measures {
+            let shown = format!("[{name}]");
+            let mut of = vec![
+                (roles[0], "Cal[Day]"),
+                (roles[1], "Lands[Land]"),
+                (roles[2], shown.as_str()),
+            ];
+            // (the filter is on a value shown, and on one that is not)
+            for both in [true, false] {
+                if both && *name != "Total" {
+                    // (a line with a legend takes one value)
+                    if kind == "lineChart" {
+                        continue;
+                    }
+                    of.push((roles[2], "[Total]"));
+                }
+                let v = add(&mut s, "Main", kind, fields(&of));
+                of.truncate(3);
+                let filter = json!({"page": "Main", "visual": v, "field": "[Total]", "op": ">", "value": 19});
+                run(&mut s, "visual.filter", filter);
+                let d = asked(&s, &v);
+                // (alone, a measure that has a value on the first day shows no other)
+                let (rows, members) = match *name == "First" && !both {
+                    true => (&want[..2], 1),
+                    false => (&want[..], 3),
+                };
+                assert_eq!(pairs(&d), rows, "{kind} {name} {both}: {d}");
+                let days = d["subtotals"]
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .filter(|l| l["rows"] == 1);
+                for l in days {
+                    assert_eq!(
+                        l["data"].as_array().unwrap().len(),
+                        members,
+                        "{kind} {name} {both}: {d}"
+                    );
+                }
+                run(&mut s, "visual.remove", json!({"page": "Main", "visual": v}));
+            }
+        }
     }
 }
 
