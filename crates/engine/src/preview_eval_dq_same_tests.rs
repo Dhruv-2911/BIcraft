@@ -1652,6 +1652,115 @@ fn a_count_of_the_source_is_given_for_its_own_rows_only() {
     }
 }
 
+/// A sale each day of 2020 to 2022 and one of no day, by one of two products; a tag of its own on 2021-12-31, and a sale
+/// without a quantity.
+fn a_sale_a_day() -> Few {
+    let mut d = few_sales();
+    for t in &mut d.0.tables {
+        if matches!(t.name, "Cal" | "Sales") {
+            t.columns.iter_mut().for_each(|c| c.values.clear());
+        }
+    }
+    for day in 43_831..44_927 {
+        let (year, month, _) = bicraft_locale::calendar::civil_from_serial(day);
+        let date = CellValue::DateTime(day as f64);
+        let of = [("Year", CellValue::Int(year)), ("Month", CellValue::Int(month))];
+        d.row("Cal", &[&[("Date", date.clone())], &of[..]].concat());
+        let tag = match day {
+            44_561 => "last".to_string(),
+            _ => format!("t{}", day % if year == 2021 { 7 } else { 5 }),
+        };
+        let mut sold = vec![
+            ("Ship", date.clone()),
+            ("Date", date),
+            ("Prod", CellValue::Int(1 + day % 2)),
+            ("Tag", text(tag)),
+        ];
+        if day % 50 != 0 {
+            sold.push(("Qty", CellValue::Int(day % 9)));
+        }
+        d.row("Sales", &sold);
+    }
+    d.row(
+        "Sales",
+        &[
+            ("Ship", CellValue::DateTime(44_600.0)),
+            ("Prod", CellValue::Int(1)),
+            ("Tag", text("never")),
+        ],
+    );
+    d
+}
+
+/// The visual `q` over the tables of a source, its values those of the rows imported, and whether the source counted.
+fn is_counted(p: &mut Pair<'_>, q: &Asked) -> bool {
+    let why = q.differs(p, (true, false, false, true), 1.0, &mut Seen::default());
+    assert_eq!(why, None, "{}", q.what());
+    let again = json!({"allow_connectors": ["postgresql"]});
+    run(&mut p.dq, "view.set_direct_query", again);
+    if let Some(source) = &p.v.fake {
+        source.asked();
+    }
+    let note = q.answer(&mut p.dq).unwrap()["direct_query"].to_string();
+    let counted = note.contains("bicraft_dq_count");
+    // (what a test that expects a count shows)
+    if let Some(source) = p.v.fake.as_ref().filter(|_| !counted) {
+        println!("{}: {:#?}", q.what(), source.asked());
+    }
+    counted
+}
+
+/// A year and the same days moved by one have as many sales where each day has one, and other tags: the source's count of
+/// the year is not theirs.
+#[test]
+fn as_many_rows_are_not_the_same_rows() {
+    let d = a_sale_a_day();
+    let fake = Server::fake();
+    let mut p = over(&fake, &d.0);
+    let fields = [("Category", "Cal[Year]"), ("Y", "[Own A]")];
+    let own = "CALCULATE(DISTINCTCOUNT(Sales[Tag]), DATEADD(Cal[Date], -1, DAY))";
+    let mut q = drawn("lineChart", &fields, own);
+    if let Asked::Measured(v, _) = &mut q {
+        // (a year of 365 days after one, where every cell would find a count)
+        let year = json!({"field": "Cal[Year]", "op": "=", "value": 2022});
+        v.then = vec![("visual.filter", year)];
+    }
+    is_counted(&mut p, &q);
+}
+
+/// Under a filter on a measure, the first of a total are those of what the filter keeps: a list of the first of every row,
+/// which the source tells, gives another total.
+#[test]
+fn the_first_under_a_filter_on_a_measure_are_told_for_the_total_too() {
+    let d = a_sale_a_day();
+    let fake = Server::fake();
+    let mut p = over(&fake, &d.0);
+    let mut apart = 0;
+    for direction in ["top", "bottom"] {
+        for bound in [500, 700, 800, 850, 900] {
+            for by in ["[Units]", "[Lines]"] {
+                let mut q = drawn(
+                    "tableEx",
+                    &[("Values", "Cal[Year]"), ("Values", "[Own A]")],
+                    "SUM(Sales[Qty])",
+                );
+                if let Asked::Measured(v, _) = &mut q {
+                    let first = json!({"field": "Sales[Tag]", "top": 3, "by": by, "direction": direction});
+                    let kept = json!({"field": "[Units]", "op": ">", "value": bound});
+                    v.then = vec![("visual.filter", first), ("visual.filter", kept)];
+                }
+                let why = q.differs(&mut p, (false, true, false, false), 1.0, &mut Seen::default());
+                assert_eq!(why, None, "{direction} {bound} {by}");
+                let whole = q.answer(&mut p.imported).unwrap();
+                let rows = whole["rows"].as_array().unwrap().iter();
+                let sum: i64 = rows.filter_map(|r| r[1].as_i64()).sum();
+                apart += usize::from(whole["totals"][1].as_i64().is_some_and(|t| t != sum));
+            }
+        }
+    }
+    assert!(apart > 0, "no total here tells the two apart");
+}
+
 /// What a chart draws without its legend or its breakdown is counted by the source too: a distinct count there is not told by
 /// those of the parts, and the rows were read for it.
 #[test]
@@ -1924,7 +2033,7 @@ fn over_with<'a>(fake: &'a Server, d: &Data, modes: Vec<(&'static str, &'static 
         odd: false,
         // (its one relationship of one to one, for the visuals to be grouped; a role on that table needs it)
         apart: d.roles.iter().flatten().all(|(t, _)| *t != "Info"),
-        most: 1_000,
+        most: 10_000,
         modes,
     };
     Pair::new(fake, typed, d)

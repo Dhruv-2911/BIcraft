@@ -8,11 +8,11 @@
 //! ([`levels`]): as many values as cells come back, whatever the number of clients.
 //!
 //! The groups are then the visual's own, with the number of rows of each; the counts of a level stand on the first group of
-//! each of its cells, in hidden columns, beside the number of rows of that cell ([`attach`]). Over the copy of the model the
-//! measure becomes: of the levels whose count stands once here and for as many rows as there are here, the count
-//! ([`Grouped::counts`]). Two sets of groups, one within the other, have as many rows only when they are the same, so a
-//! count is never given for other rows than those it was computed of, whatever filters a cell has: a cell that no level is of is an
-//! error, and the visual is answered as it was before.
+//! each of its cells, in hidden columns, beside the sum of the marks of that cell's groups ([`attach`]): each group has a mark, a
+//! number drawn from its place. Over the copy of the model the measure becomes: of the levels whose count stands once here
+//! and whose marks add up to those here, the count ([`Grouped::counts`]). Two different sets of groups do not add up to the
+//! same, where a day and the next can have as many rows, so a count is not given for other rows than those it was computed of,
+//! whatever filters a cell has: a cell that no level is of is an error, and the visual is answered as it was before.
 
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -44,7 +44,7 @@ const MOST: usize = 12;
 pub(super) struct Level {
     /// The columns, as the grouped query names them.
     pub keys: Vec<String>,
-    /// The hidden columns: the number of rows of each cell, and the count of each of [`Grouped::distinct`].
+    /// The hidden columns: the marks of each cell, and the count of each of [`Grouped::distinct`].
     pub rows: String,
     pub counts: Vec<String>,
 }
@@ -138,7 +138,7 @@ impl<'m> Grouped<'m> {
             return None;
         }
         let rows = self.hidden(Func::Rows, None);
-        let of_rows = dax_ref(&t.name, &rows);
+        let marks = dax_ref(&t.name, &marks_of(&rows));
         // a filter that is not sent keeps one value of its column in each cell, or the visual has another answer
         let mut kept: Vec<String> = Vec::new();
         for it in &plan(applied).items {
@@ -191,7 +191,7 @@ impl<'m> Grouped<'m> {
                 let (n, count) = (dax_ref(&t.name, &l.rows), dax_ref(&t.name, l.counts.get(k)?));
                 expr = format!("IF(COUNT({n}) = 1 && SUM({n}) = bicraft_n, SUM({count}), {expr})");
             }
-            let expr = format!("VAR bicraft_n = SUM({of_rows}) RETURN IF(NOT(ISBLANK(bicraft_n)), {expr})");
+            let expr = format!("VAR bicraft_n = SUM({marks}) RETURN IF(NOT(ISBLANK(bicraft_n)), {expr})");
             let activates = self.parts.leaves.get(*leaf)?.simple.activates.as_deref();
             let expr = match activates {
                 Some([(t1, c1), (t2, c2)]) => format!(
@@ -223,6 +223,27 @@ impl<'m> Grouped<'m> {
         let k = d.cols.iter().position(|c| c.name.eq_ignore_ascii_case(column))?;
         Some(dim_col(d.pass, j, k))
     }
+}
+
+/// The hidden column of the marks of the groups, beside that of their rows.
+fn marks_of(rows: &str) -> String {
+    format!("{rows}_m")
+}
+
+/// The mark of the `r`-th of `rows` groups: a number drawn from its place, which a double holds the sum of.
+fn mark(r: usize, rows: usize) -> Option<i64> {
+    let most = (1_u64 << 53)
+        .checked_div(u64::try_from(rows).ok()?.max(1))?
+        .min(1 << 40);
+    // (SplitMix64, of the public domain)
+    let mut z = u64::try_from(r)
+        .ok()?
+        .wrapping_add(1)
+        .wrapping_mul(0x9E37_79B9_7F4A_7C15);
+    z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+    z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
+    z ^= z >> 31;
+    i64::try_from(z.checked_rem(most)?.checked_add(1)?).ok()
 }
 
 /// One count of one level: the cells' columns, then the count.
@@ -360,7 +381,9 @@ pub(super) fn attach(
     let mut told = told.into_iter();
     let ids = others::Ids::of(model);
     let number = |c: &ColData, r: usize| counted(&super::cell(c, r)).and_then(|n| i64::try_from(n).ok());
-    let rows = data.columns.get(&g.hidden_rows()?.to_lowercase())?;
+    let marks: Vec<i64> = (0..data.rows)
+        .map(|r| mark(r, data.rows))
+        .collect::<Option<_>>()?;
     let mut columns = data.columns.clone();
     let mut added = Vec::new();
     let mut add = |name: &str, values: Vec<CellValue>| -> Option<()> {
@@ -368,6 +391,10 @@ pub(super) fn attach(
         added.push(super::super::counted::number_column(name));
         Some(())
     };
+    add(
+        &marks_of(g.hidden_rows()?),
+        marks.iter().map(|n| CellValue::Int(*n)).collect(),
+    )?;
     for l in &g.levels {
         let named: Vec<String> = l
             .keys
@@ -385,12 +412,11 @@ pub(super) fn attach(
                 .map(|n| Some(ids.id(&super::cell(of.columns.get(n)?, r))));
             cells.collect()
         };
-        // each cell's first group, and its rows
+        // each cell's first group, and its marks
         let mut cells: HashMap<Vec<Option<others::Id>>, (usize, i64)> = HashMap::new();
-        for r in 0..data.rows {
-            let n = number(rows, r)?;
+        for (r, n) in marks.iter().enumerate() {
             let cell = cells.entry(key(data, r)?).or_insert((r, 0));
-            cell.1 = cell.1.checked_add(n)?;
+            cell.1 = cell.1.checked_add(*n)?;
         }
         let mut of_rows = vec![CellValue::Null; data.rows];
         for (first, n) in cells.values() {

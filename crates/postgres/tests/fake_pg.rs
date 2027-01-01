@@ -1580,6 +1580,25 @@ fn texts_equal_under_their_collation_are_told_apart() {
     }
 }
 
+/// Behind a pooler that gives its connections to one client after another, a load signs in and reads the rows of its own
+/// statement, never those of the statement somebody else left there.
+#[test]
+fn a_pooler_that_shares_its_connections_gives_the_rows_asked_for() {
+    let theirs = |q: &str| match q {
+        "SELECT 'somebody else' AS theirs" => {
+            Reply::rows(&[("theirs", oid::TEXT)], &[&[Some("somebody else")]])
+        }
+        q => answer(q),
+    };
+    let srv = fake::start(Script {
+        pooler: true,
+        ..Script::new(USER, PASSWORD, Arc::new(theirs))
+    })
+    .unwrap();
+    let t = load(&srv, "\nin\n    public_orders").unwrap();
+    assert_eq!(col(&t, "id"), [CellValue::Int(1), CellValue::Int(2)]);
+}
+
 /// Against a real PostgreSQL, only when `BICRAFT_POSTGRESQL_TEST_SERVER` (host or host:port) and
 /// `BICRAFT_POSTGRESQL_USER` / `BICRAFT_POSTGRESQL_PASSWORD` are set; optionally
 /// `BICRAFT_POSTGRESQL_TEST_DATABASE` (default `postgres`) and the settings of
@@ -2474,6 +2493,8 @@ enum Odd {
     Indexed,
     /// The connection is cut in the middle of a range.
     Cut,
+    /// A pooler has no more connections to give: the others wait for one.
+    Short,
 }
 
 /// A server with the view `public.kept` over `s.base`, partitioned in two tables of [`RANGE`] pages and a half.
@@ -2566,13 +2587,15 @@ fn viewed(odd: Odd) -> FakeServer {
     });
     fake::start(Script {
         network,
+        endless: (odd == Odd::Short).then(|| "SET TRANSACTION SNAPSHOT".into()),
         ..Script::new(USER, PASSWORD, answer)
     })
     .unwrap()
 }
 
 /// A view is read by ranges of the pages of the tables under it, in the order the server reads them, when its rows are
-/// theirs; else by one connection, with the same rows. A connection cut in a range fails the load.
+/// theirs; else by one connection, with the same rows. A connection cut in a range fails the load; one that a pooler
+/// makes wait for its turn is not waited for.
 #[test]
 fn a_view_is_read_by_ranges_of_the_tables_under_it() {
     let _alone = alone();
@@ -2580,14 +2603,27 @@ fn a_view_is_read_by_ranges_of_the_tables_under_it() {
     let whole: Vec<CellValue> = (0..2 * (RANGE + RANGE / 2))
         .map(|i| CellValue::Int(i as i64))
         .collect();
-    for odd in [Odd::Nothing, Odd::Guarded, Odd::Volatile, Odd::Indexed, Odd::Cut] {
+    for odd in [
+        Odd::Nothing,
+        Odd::Guarded,
+        Odd::Volatile,
+        Odd::Indexed,
+        Odd::Cut,
+        Odd::Short,
+    ] {
         let srv = viewed(odd);
         let body = format!(
             "let S = PostgreSQL.Database(\"{}\", \"db\"), T = S{{[Schema=\"public\",Item=\"kept\"]}}[Data] in \
              Table.SelectRows(T, each [n] >= 0)",
             srv.server()
         );
+        let begun = Instant::now();
         let got = load_m_with(&body, &options(&connector(USER, PASSWORD)));
+        assert!(
+            begun.elapsed() < Duration::from_secs(20),
+            "{odd:?}: {:?}",
+            begun.elapsed()
+        );
         let seen = srv.seen();
         let ranges = seen
             .prepared
@@ -2601,7 +2637,7 @@ fn a_view_is_read_by_ranges_of_the_tables_under_it() {
         assert!(col(&got.unwrap(), "n") == whole.as_slice(), "{odd:?}");
         assert_eq!(
             !ranges.is_empty(),
-            several && odd == Odd::Nothing,
+            several && matches!(odd, Odd::Nothing | Odd::Short),
             "{odd:?}: {ranges:?}"
         );
         for q in ranges {
@@ -2673,6 +2709,17 @@ fn parts_of_a_real_server_are_the_rows_one_connection_reads() {
         let t = load_m_with(m, &options(&c)).unwrap();
         (t, bicraft_postgres::reads_by_parts() - before)
     };
+    // (ranges of pages are read since version 14)
+    let version = col(
+        &parted(&query("SELECT current_setting('server_version_num')::int4 AS v")).0,
+        "v",
+    )
+    .to_vec();
+    if !matches!(version.as_slice(), [CellValue::Int(v)] if *v >= 140_000) {
+        eprintln!("note: a server before version 14 is read by one connection: {version:?}");
+        run("DROP SCHEMA bicraft_parts CASCADE");
+        return;
+    }
     let several = std::thread::available_parallelism().is_ok_and(|n| n.get() > 1);
     let filtered = "Table.SelectRows(T, each [k] > 100)";
     // (`OFFSET 0` keeps the rows and is not understood as rows of the table's pages)
@@ -2731,6 +2778,56 @@ fn parts_of_a_real_server_are_the_rows_one_connection_reads() {
     run("ALTER TABLE bicraft_parts.parted ENABLE ROW LEVEL SECURITY");
     assert_eq!(parted(&table("v", "T")).1, 0);
     run("DROP SCHEMA bicraft_parts CASCADE");
+}
+
+/// The database of [`real_server_opt_in`], where it makes and drops the schema `bicraft_beside`: tables read side by side
+/// by connectors of their own give each its own rows, behind a pooler with fewer connections than readers too.
+#[test]
+fn tables_of_a_real_server_read_side_by_side_keep_their_rows() {
+    let _alone = alone();
+    let var = |n: &str| std::env::var(n).ok();
+    let (Some(server), Some(user), Some(password)) = (
+        var("BICRAFT_POSTGRESQL_TEST_SERVER"),
+        var(bicraft_postgres::USER_ENV),
+        var(bicraft_postgres::PASSWORD_ENV),
+    ) else {
+        eprintln!("note: BICRAFT_POSTGRESQL_TEST_SERVER, _USER or _PASSWORD is unset; skipped");
+        return;
+    };
+    let db = var("BICRAFT_POSTGRESQL_TEST_DATABASE").unwrap_or_else(|| "postgres".into());
+    let ask = |c: &PostgresConnector, sql: Option<&str>, q: &RemoteQuery| {
+        let mut args = vec![Arg::Text(server.clone()), Arg::Text(db.clone())];
+        args.extend(
+            sql.map(|s| Arg::Record(vec![("Query".into(), Arg::Text(format!("{s}; SELECT 1 AS ok")))])),
+        );
+        c.open("PostgreSQL.Database", &args)
+            .and_then(|mut s| s.fetch(q, 10))
+            .map(|r| r.rows)
+    };
+    let own = || connector_with(&user, &password, Settings::from_env().unwrap());
+    let run = |sql: &str| ask(&own(), Some(sql), &RemoteQuery::default()).unwrap();
+    run("DROP SCHEMA IF EXISTS bicraft_beside CASCADE; CREATE SCHEMA bicraft_beside");
+    for i in 0..8 {
+        run(&format!(
+            "CREATE TABLE bicraft_beside.t{i} AS SELECT {i}::int8 AS n"
+        ));
+    }
+    std::thread::scope(|scope| {
+        for i in 0..8 {
+            let (ask, own) = (&ask, &own);
+            scope.spawn(move || {
+                let table = RemoteQuery {
+                    table: vec![format!("bicraft_beside.t{i}")],
+                    ..RemoteQuery::default()
+                };
+                let c = own();
+                for _ in 0..40 {
+                    assert_eq!(ask(&c, None, &table).unwrap(), [[RemoteValue::Int(i)]], "t{i}");
+                }
+            });
+        }
+    });
+    run("DROP SCHEMA bicraft_beside CASCADE");
 }
 
 /// A statement whose caller leaves is given up at once, and the server is asked to stop it; one that ends by itself is not.

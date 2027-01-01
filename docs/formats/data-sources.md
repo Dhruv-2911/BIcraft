@@ -2744,7 +2744,8 @@ certificate (tests, self-signed servers), `BICRAFT_POSTGRESQL_ENCRYPT=0` connect
 server that refuses TLS is an error unless encryption is off. The startup sends `user`,
 `database`, `client_encoding=UTF8`, `DateStyle=ISO, MDY`, `bytea_output=hex`,
 `extra_float_digits=3` and `application_name=bicraft`; a server that does not report
-`client_encoding` UTF8 is refused. Sign-in: trust, SCRAM-SHA-256 (without channel binding; the
+`client_encoding` UTF8 is refused. A pooler that refuses a startup setting (below) is asked again
+without `bytea_output` and `extra_float_digits`. Sign-in: trust, SCRAM-SHA-256 (without channel binding; the
 server's signature is checked; at most 10 000 000 iterations), md5, and a cleartext password only
 over TLS. Kerberos, GSSAPI, SSPI and certificate sign-in are not supported. Navigation and
 `[Query=…]` statements run as simple queries (text values, the first result set); folded
@@ -2753,6 +2754,12 @@ every type below except `interval` and unknown types, `Execute` asking for every
 does a `Value.NativeQuery` with parameters, its values bound in text format (*Native queries*). A server error
 is the M error `PostgreSQL: <SQLSTATE>: <message>` (a `DataSource.Error`; class `28` is a
 credentials error), catchable with `try`.
+
+**Behind a pooler** ([PgBouncer, *Features* and `ignore_startup_parameters`](https://www.pgbouncer.org/config.html); tried with PgBouncer 1.26.2 before PostgreSQL 16, over TLS, in its `session`, `transaction`
+and `statement` modes). In the last two, a connection of the server goes to somebody else after each transaction or statement, and the unnamed prepared statement with it. So a statement described is parsed again in
+the message that runs it: nobody can put another in its place in between. A pooler refuses the startup settings it does not follow: they are left out then, and `extra_float_digits` is set by a statement for a server before
+version 12, whose texts of doubles would lose digits. A large table read by several connections waits two seconds at most for each of the others (a pool may be smaller than what is asked), and the `statement` mode, which gives no
+transaction, has it read by one.
 
 **Connections.** BIcraft's own design (2026-12-08, `bicraft_data::pool`): the
 connectors of one session share up to 4 idle connections, each kept for the server, database,
@@ -2788,7 +2795,7 @@ its columns, reads it by up to four connections (as many as the machine has proc
 others import it, so **all read the table as it was at one moment**. Each takes the next range of 4,096 pages
 (`WHERE ctid >= '(a,0)'::tid AND ctid < '(b,0)'::tid`, the last one without an end) and decodes its own rows; the rows
 are handed over in the order of the pages. Only ordinary tables and materialized views stored by `heap`, without inheriting tables, on a server of
-version 14 or later (an older one would read the whole table for each range). A grouping, sort, limit or join, Amazon Redshift, Vertica
+version 14 or later (an older one would read the whole table for each range; to name every row it may hold, `ctid = ANY (…)`, takes version 12 more than five times as long for each page, which four connections do not win back). A grouping, sort, limit or join, Amazon Redshift, Vertica
 and Data Virtuality are read by one connection, as before; filters, partitioned tables, views and native queries: next paragraph. When the server refuses the transaction, the snapshot or `ctid` (some poolers and
 servers that only speak the protocol), one connection reads the table; when it refuses more connections, those it gave do. Tables loaded together
 open at most six connections beside the first one of each. The command timeout is that of the whole read. Several connections do

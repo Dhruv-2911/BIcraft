@@ -43,6 +43,8 @@ files.
 - The totals of a visual filtered by a measure are computed up to 1,000,000 groups kept, instead of 100,000 (G1130).
 - The refusals of `SAMEPERIODLASTYEAR` and `DATEADD` over days with holes, of an iterator over true and false, and of `MATCHBY` say what to do (G1150).
 - **The same figure over a live database as over the same rows imported** (DirectQuery):
+  - The total of a table that keeps the first ten customers and is filtered by a measure too is that of the customers the filter keeps; where the database told the first ones, it could be that of others (G10).
+  - A number of different values over dates moved by a day, or by days, is that of the moved dates; where each day has as many rows, it could be that of the dates not moved (G1096).
   - A table of two dimensions filtered by a measure it does not show could lose rows, and a visual by a column of the sales, filtered by year beside a measure that goes by the shipping date, could be empty; both show every row (G1096).
   - Between an imported table and a live one, or two live databases, no "(Blank)" member stands for the rows without a match any more, as Power BI documents it: they count in the total alone. `RELATED` across such a relationship says why it cannot answer (G548).
   - Large amounts keep their last digit, read live and imported alike: past about 900 billion, an average could be -0.0005 instead of -0.0002 (G548).
@@ -256,6 +258,9 @@ In what follows the figures are the same; each time is BIcraft's own, before and
 
 ### Fixed
 
+- **Files of Hadoop with a `%` in their name** are read; they were refused, and another file could be read in their place (G21).
+- **PostgreSQL behind a pooler (PgBouncer).** A query could be given the rows of another one that ran at the same moment; it gets its own. BIcraft signs in where the pooler refuses its settings, and a large table no longer waits without end
+  for connections that a small pool does not have (G854).
 - **On Linux**, zbus (the library that speaks to the desktop, and to screen readers through AccessKit) is at 5.19.3, which corrects RUSTSEC-2026-0752, published on 2027-01-01: such a service could stop answering. We have not seen it happen in BIcraft.
 - **A selection that can no longer be seen is said.** A point selected in a chart went on filtering the page after a filter had taken its category away: the other visuals were blank, and nothing said why. A line over the report names the point and clears it (G618).
 - **What stops you is said in your language** in more places: undo and redo beside another editor, relationships, properties, locked filters. A failure of a source starts with "the source could not be read", and a server that refuses a page's address says which `--allow-origin` to add (G542, G678, G618).

@@ -345,6 +345,10 @@ pub(in super::super) fn tops(
     v: &Visual,
     applied: &Applied,
 ) -> Option<(Applied, Vec<String>)> {
+    // (under a filter on a value the first of a total are told again, among what that filter keeps)
+    if !plan(applied).values.is_empty() {
+        return None;
+    }
     let on_columns = |it: &&Item| match it {
         Item::Cond(c) => c.operands().iter().all(|o| matches!(o, Operand::Col { .. })),
         Item::TopN(_) => false,
