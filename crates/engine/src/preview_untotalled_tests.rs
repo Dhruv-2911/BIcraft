@@ -349,6 +349,10 @@ fn a_group_that_a_measure_filter_leaves_out_stays_out_beside_any_measure() {
             // (the filter is on a value shown, and on one that is not)
             for both in [true, false] {
                 if both && *name != "Total" {
+                    // (a line with a legend takes one value)
+                    if kind == "lineChart" {
+                        continue;
+                    }
                     of.push((roles[2], "[Total]"));
                 }
                 let v = add(&mut s, "Main", kind, fields(&of));
